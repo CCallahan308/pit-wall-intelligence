@@ -319,14 +319,6 @@ pit-wall-intelligence/
 
 ---
 
-## Resume bullets
-
-- Built an end-to-end Formula 1 race strategy analytics platform ingesting 4 seasons of lap-level timing across 85 races and 33 circuits (~90,000 lap rows) via FastF1 and Ergast APIs into a DuckDB + dbt warehouse with 14 schema tests, MLflow experiment tracking, and GitHub Actions CI.
-- Engineered tyre degradation models (isotonic regression per compound × circuit, 102 fitted curves) achieving 1.38s MAE on within-circuit holdout (15,372 laps) and 9.4s LOCO median MAE (IQR [5.7, 12.9]); plus a bootstrap-CI pit-cost calculator that reproduces broadcast-knowledge values across 33 circuits.
-- Trained a calibrated LightGBM undercut-success classifier (5-fold GroupKFold AUC 0.69 ± 0.04, Brier 0.088 vs. 0.094 base-rate) on 1,861 historical pit stops with group-aware validation and isotonic probability calibration, exposed via a FastAPI inference service with 15ms median latency.
-
----
-
 ## License
 
 MIT — see [LICENSE](LICENSE).
