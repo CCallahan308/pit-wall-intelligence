@@ -1,15 +1,24 @@
 {{ config(materialized='view') }}
 
--- Read every partitioned parquet under data/raw/laps/ into a unified view.
--- DuckDB's hive_partitioning auto-derives year/round/session from the path.
--- LapTime / Sector*Time / PitIn|OutTime arrive as nanosecond BIGINTs (pandas
+-- Unified raw lap view for both targets.
+--   duckdb    : read every partitioned parquet under data/raw/laps/ directly.
+--               DuckDB's hive_partitioning auto-derives year/round/session.
+--   snowflake : read RAW.LAPS, loaded by scripts/load_snowflake.py.
+-- Column names are unquoted, so Snowflake resolves them case-insensitively
+-- against the upper-case columns of RAW.LAPS.
+-- LapTime / Sector*Time / PitIn|OutTime arrive as nanosecond integers (pandas
 -- timedelta64[ns] in parquet) — divide by 1e9 to get seconds.
 with raw as (
+{%- if target.type == 'duckdb' %}
     select *
     from read_parquet(
         '../data/raw/laps/year=*/round=*/session=*.parquet',
         hive_partitioning = true
     )
+{%- else %}
+    select *
+    from {{ source('raw', 'laps') }}
+{%- endif %}
 )
 select
     cast(Year as integer)                              as year,

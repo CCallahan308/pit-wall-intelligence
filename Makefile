@@ -1,10 +1,17 @@
-.PHONY: help install ingest build train test lint format dbt app api mlflow-ui notebook retrospective sensitivity explain bench reproduce clean
+.PHONY: help install ingest build train test lint format dbt app api mlflow-ui notebook retrospective sensitivity explain bench reproduce clean readme-metrics snowflake-load dbt-snowflake
+
+# Pass .env to uv when it exists (Snowflake credentials live there, never in git).
+ENV_FILE := $(wildcard $(CURDIR)/.env)
+UV_RUN := uv run $(if $(ENV_FILE),--env-file $(ENV_FILE),)
 
 help:
 	@echo "Pit Wall Intelligence — make targets"
 	@echo "  install  : install dependencies via uv"
 	@echo "  ingest   : pull FastF1 data for the current season"
-	@echo "  build    : run the full dbt pipeline"
+	@echo "  build    : run the full dbt pipeline (DuckDB)"
+	@echo "  train    : train + validate models, write docs/metrics.json, refresh README table"
+	@echo "  snowflake-load : export raw laps to parquet and load PITWALL.RAW.LAPS"
+	@echo "  dbt-snowflake  : dbt deps + source freshness + dbt build --target snowflake"
 	@echo "  test     : run pytest + dbt tests"
 	@echo "  lint     : ruff + mypy"
 	@echo "  format   : ruff format"
@@ -23,6 +30,18 @@ build:
 
 train:
 	uv run python scripts/train_and_validate.py
+	uv run python scripts/render_readme_metrics.py
+
+readme-metrics:
+	uv run python scripts/render_readme_metrics.py
+
+snowflake-load:
+	$(UV_RUN) python scripts/load_snowflake.py all
+
+dbt-snowflake:
+	cd dbt && $(UV_RUN) dbt deps
+	cd dbt && $(UV_RUN) dbt source freshness --target snowflake
+	cd dbt && $(UV_RUN) dbt build --target snowflake
 
 notebook:
 	uv run python scripts/build_notebook.py

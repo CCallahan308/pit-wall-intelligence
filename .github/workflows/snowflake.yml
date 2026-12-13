@@ -1,0 +1,90 @@
+name: Snowflake dbt build
+
+# Manual only. CI (ci.yml) stays on DuckDB; this records a cloud run on demand.
+# Prerequisites: docs/snowflake/setup.sql has been run and RAW.LAPS is loaded
+# (scripts/load_snowflake.py). Raw data is not stored in the repository.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: snowflake-dbt
+  cancel-in-progress: false
+
+jobs:
+  dbt-snowflake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+      SNOWFLAKE_PRIVATE_KEY_PASSPHRASE: ${{ secrets.SNOWFLAKE_PRIVATE_KEY_PASSPHRASE }}
+      SNOWFLAKE_ROLE: ${{ vars.SNOWFLAKE_ROLE || 'PITWALL_DBT_ROLE' }}
+      SNOWFLAKE_WAREHOUSE: ${{ vars.SNOWFLAKE_WAREHOUSE || 'PITWALL_WH' }}
+      SNOWFLAKE_DATABASE: ${{ vars.SNOWFLAKE_DATABASE || 'PITWALL' }}
+      SNOWFLAKE_SCHEMA: ${{ vars.SNOWFLAKE_SCHEMA || 'ANALYTICS' }}
+      SNOWFLAKE_RAW_SCHEMA: ${{ vars.SNOWFLAKE_RAW_SCHEMA || 'RAW' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check required secrets
+        env:
+          SNOWFLAKE_PRIVATE_KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+        run: |
+          missing=""
+          [ -n "$SNOWFLAKE_ACCOUNT" ] || missing="$missing SNOWFLAKE_ACCOUNT"
+          [ -n "$SNOWFLAKE_USER" ] || missing="$missing SNOWFLAKE_USER"
+          [ -n "$SNOWFLAKE_PRIVATE_KEY" ] || missing="$missing SNOWFLAKE_PRIVATE_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing"
+            exit 1
+          fi
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      - name: Install Python
+        run: uv python install 3.11
+
+      - name: Install dependencies
+        run: uv sync
+
+      - name: Write private key to a temp file
+        env:
+          SNOWFLAKE_PRIVATE_KEY: ${{ secrets.SNOWFLAKE_PRIVATE_KEY }}
+        run: |
+          umask 077
+          key_path="$RUNNER_TEMP/snowflake_rsa_key.p8"
+          printf '%s\n' "$SNOWFLAKE_PRIVATE_KEY" > "$key_path"
+          echo "SNOWFLAKE_PRIVATE_KEY_PATH=$key_path" >> "$GITHUB_ENV"
+
+      - name: dbt deps
+        working-directory: dbt
+        run: uv run dbt deps
+
+      - name: dbt source freshness
+        working-directory: dbt
+        run: uv run dbt source freshness --target snowflake
+
+      - name: dbt build
+        working-directory: dbt
+        run: uv run dbt build --target snowflake
+
+      - name: Upload dbt artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbt-snowflake-artifacts
+          path: |
+            dbt/target/run_results.json
+            dbt/target/sources.json
+            dbt/logs/dbt.log
+          if-no-files-found: ignore
+
+      - name: Remove private key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/snowflake_rsa_key.p8"

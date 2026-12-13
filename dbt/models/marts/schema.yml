@@ -3,6 +3,12 @@ version: 2
 models:
   - name: fact_lap
     description: "One row per driver-lap with fuel-corrected pace and cleanliness flags."
+    data_tests:
+      # Grain check: a driver can complete each lap of a race only once.
+      # Duplicates would double-count laps in degradation fits.
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [year, round_num, driver_code, lap_number]
     columns:
       - name: year
         tests: [not_null]
@@ -39,6 +45,12 @@ models:
 
   - name: fact_pit_stop
     description: "One row per pit stop with the time loss vs. clean-air pace."
+    data_tests:
+      # Grain check: one stop per driver per in-lap. Duplicates would inflate
+      # the undercut training set and the pit-cost medians.
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [year, round_num, driver_code, pit_lap]
     columns:
       - name: pit_loss_s
         tests:
@@ -48,6 +60,15 @@ models:
               # SC stops can have very low or negative pit_loss because the
               # field bunches under neutralisation. GREEN stops are tightened
               # to [5, 45] inside the SQL.
+          # Sane-duration check for green-flag stops, the only stops the
+          # undercut classifier trains on. Guards the [5, 45] s filter above.
+          - dbt_utils.accepted_range:
+              name: green_pit_loss_within_5_to_45_s
+              arguments:
+                min_value: 5.0
+                max_value: 45.0
+              config:
+                where: "pit_type = 'GREEN'"
       - name: pit_type
         tests:
           - not_null

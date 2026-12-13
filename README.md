@@ -19,27 +19,37 @@ It is positioned as a **strategy quantification** tool — not a race-winner pre
 
 ## Measured results
 
-All numbers below come from the latest `train_and_validate.py` run on **85 races across 4 seasons (2020, 2021, 2023, 2024)**: 89,923 lap rows, 3,798 stints, 1,952 green-flag pit stops, 33 circuits.
+<!-- metrics:start (generated from docs/metrics.json; do not edit by hand) -->
+
+> **Not yet re-run.** These values were transcribed from the previous README (green-flag table of commit 80a008f; dataset counts from notebooks/03_model_validation.ipynb; n_train and n_test were not recorded). Run `make train` to replace them with a fresh evaluation.
+
+Source: [`docs/metrics.json`](docs/metrics.json). Data: 84 races across seasons 2020, 2021, 2023, 2024: 89,923 lap rows, 3,798 stints, 1,952 pit stops of all types, 33 circuits.
 
 ### Undercut classifier — model comparison
 
-Group-aware split: `GroupShuffleSplit` on `(year, round_num)`. **62 train races, 21 test races, no race overlap.** Trained on **GREEN-flag stops only** (1,667 stops, 9.8% base rate) — SC/VSC stops are excluded because their dynamics are categorically different. 5-fold `GroupKFold` cross-validation reported as mean ± std.
+Group-aware split: `GroupShuffleSplit` on `(year, round_num)`, **62 train races, 21 test races, no race overlap.** Trained on **green-flag stops only** (1,667 stops, **base rate 9.8%** successful undercuts). SC/VSC stops are excluded because their dynamics are categorically different.
 
 | Model | AUC | Brier | Log loss |
 |---|---|---|---|
-| Constant (predict base rate 0.098) | 0.500 | 0.0877 | 0.319 |
-| Threshold rule (`tyre_age >= 15`) | 0.448 | 0.238 | 0.669 |
-| Logistic regression (class-weighted) | **0.706** | 0.214 | 0.617 |
-| **LightGBM (isotonic calibrated)** | 0.674 | **0.0837** | **0.301** |
-| 5-fold GroupKFold AUC | 0.662 ± 0.053 | — | — |
+| constant (base rate) | 0.500 | 0.0877 | 0.319 |
+| threshold rule (tyre_age >= 15) | 0.448 | 0.2380 | 0.669 |
+| logistic regression (balanced) | **0.706** | 0.2140 | 0.617 |
+| LightGBM (isotonic calibrated) | 0.674 | **0.0837** | 0.301 |
+| 5-fold `GroupKFold` AUC (LightGBM), mean ± std | 0.662 ± 0.053 | — | — |
 
-**Why AUC is lower than the earlier 0.69:** the prior model trained on all stop types including SC/VSC, where everyone gains position. Excluding those removes the "easy positives" — the GREEN-only AUC is the honest number a strategy engineer should care about.
+- Best ranker (highest test AUC): **logistic regression (balanced)**.
+- Best-calibrated probabilities (lowest Brier): **LightGBM (isotonic calibrated)**.
+- **threshold rule (tyre_age >= 15)** has AUC 0.448. An AUC under 0.5 means the model ranks stops worse than chance on this test split.
 
-**Read this honestly:**
-- Logistic regression is the best **ranker** — it tells you which stops are more likely to be successful undercuts.
-- LightGBM is the best **calibrated probabilistic model** — its probabilities are trustworthy enough that "0.7" means roughly 70%.
-- The threshold-rule baseline is **anti-predictive** (AUC 0.41). Older tyres correlate with later race phases where undercuts are mechanically harder. Kept in the table as a teaching point.
-- The constant predictor's Brier (0.094) is what LightGBM has to beat. It does, but only by half a Brier point. This is honest small-effect ML.
+<!-- metrics:end -->
+
+**Why AUC is lower than in earlier versions:** earlier versions trained on all stop types, including SC/VSC stops, where nearly everyone gains position. Excluding those removes the "easy positives". The green-flag AUC is the number a strategy engineer should care about.
+
+**How to read the table:**
+- AUC measures ranking: can the model put successful undercuts above unsuccessful ones? 0.5 is a coin flip.
+- Brier score measures probability quality: lower is better. The constant model, which always predicts the base rate, sets the bar every other model must beat.
+- Logistic regression with class weights ranks well but its probabilities are inflated, so its Brier score is poor. Isotonic-calibrated LightGBM gives probabilities a strategist can take at face value; its margin over the constant model is small. This is honest small-effect ML.
+- **Why the threshold rule can score below 0.5 (our working explanation, not yet tested):** old tyres mostly occur late in a race, when fewer laps remain and gaps have spread out, so an undercut has less time and less traffic to work with. The rule "pit when `tyre_age >= 15`" therefore points at the stops least likely to succeed. It stays in the table as a teaching point.
 
 Calibration plot and feature-importance plot are committed at `docs/model_cards/figures/`.
 
@@ -225,10 +235,12 @@ Every metric in this README is reproducible:
 uv sync --extra dev
 uv run python scripts/ingest_seasons.py --start 2020 --end 2024
 cd dbt && uv run dbt build --threads 1 && cd ..
-uv run python scripts/train_and_validate.py
+uv run python scripts/train_and_validate.py   # writes docs/metrics.json
+uv run python scripts/render_readme_metrics.py  # refreshes the README results table
 ```
 
 Outputs:
+- `docs/metrics.json` — committed; the single source of the README results table. `make train` re-renders the table from it, and `tests/test_metrics_report.py` fails if the two disagree
 - `data/processed/model_comparison.json` — the full baselines vs. LightGBM table
 - `data/processed/loco_degradation_mae.csv` — per-circuit MAE
 - `data/processed/circuit_pit_cost.csv` — pit cost ranking with CIs
@@ -237,7 +249,26 @@ Outputs:
 - `docs/model_cards/figures/feature_importance.png` — gain importance plot
 - `data/processed/degradation_model.joblib` and `undercut_classifier.joblib` — trained artifacts
 
-The CI runs `pytest` (28 tests, including model and API tests), `ruff check`, `ruff format --check`, and `dbt test` (14 schema tests).
+CI runs `ruff check`, `ruff format --check`, `pytest` (model, feature, API, loader and README-metrics tests) and `dbt parse` for both the DuckDB and Snowflake targets. CI has no raw data, so `dbt build` and `dbt test` run locally (DuckDB) or through the manual Snowflake workflow.
+
+## Running on Snowflake (optional second target)
+
+The same dbt project builds on Snowflake. DuckDB stays the default target, and CI stays on DuckDB. Full walkthrough: [`docs/snowflake/README.md`](docs/snowflake/README.md).
+
+```bash
+# once: run docs/snowflake/setup.sql in a Snowsight worksheet, then set the
+# SNOWFLAKE_* variables from .env.example (key-pair auth; never commit them)
+make snowflake-load   # DuckDB raw laps -> parquet -> PUT + COPY INTO PITWALL.RAW.LAPS
+make dbt-snowflake    # dbt deps, source freshness, dbt build --target snowflake
+```
+
+**Cost guardrails.** `XSMALL` warehouse with `AUTO_SUSPEND = 60`, a 10-minute statement timeout, and resource monitor `PITWALL_RM`: 5 credits a month, notify at 75 %, suspend at 90 %, hard stop at 100 %.
+
+**Data tests on both targets.** No duplicate lap per driver per race in `fact_lap`, one row per driver per in-lap in `fact_pit_stop`, and green-flag pit loss within 5–45 s. On Snowflake, `dbt source freshness` also checks the `RAW.LAPS` load time (warn after 7 days, error after 30).
+
+**Verification status.** Not yet run on Snowflake. After the first run, replace this line with: "Verified on a Snowflake trial account on <date>: full `dbt build` used <n> credits (from `docs/snowflake/credits_used.sql`)."
+
+A manual GitHub Actions workflow, `Snowflake dbt build` (`.github/workflows/snowflake.yml`), runs the same build from repository secrets.
 
 ---
 
@@ -274,9 +305,9 @@ This is a portfolio-shaped ML system, not a production race-strategy product. Ho
 - **No telemetry-level features.** Tyre-temperature warm-up, brake balance, dirty-air pace loss are all absent — FastF1 doesn't expose them at race quality.
 - **No driver-specific residual.** A real model would learn that Hamilton/Pérez are softer on tyres than the global curve suggests. We use a global per-(compound, circuit) curve.
 - **No wet-race features.** The 2023 Dutch GP wet→dry transition is a clear failure mode in `fact_stint` slopes. Documented in the walkthrough notebook.
-- **2022 season missing.** FastF1's data source for 2022 returns `DataNotLoadedError` for most races. The four seasons we have are sufficient to train; this is a known gap.
+- **2022 season missing.** Ingesting 2022 fails: FastF1 loads each session without error, but the parsed lap table is empty, so the first access raises `DataNotLoadedError`. This happens for every 2022 race we tried, across the FastF1 versions tested. The root cause inside FastF1's handling of the 2022 live-timing data is not confirmed. Details and unblock options: `docs/known_limitations.md` §1.
 - **Cross-circuit generalization is weak.** Within-circuit MAE 1.4s, LOCO MAE 9.4s. In production you'd always have FP1/FP2/FP3 data for the current circuit; the model isn't designed for zero-shot circuit application.
-- **Class imbalance.** Base rate 10.6% positives. LightGBM is well-calibrated, but the LR baseline trades calibration for ranking. Worth discussing in interviews.
+- **Class imbalance.** Successful undercuts are rare (see the base rate in the results table). LightGBM is well-calibrated, but the LR baseline trades calibration for ranking. Worth discussing in interviews.
 
 ---
 
@@ -309,6 +340,8 @@ pit-wall-intelligence/
 ├── docs/
 │   ├── methodology.md
 │   ├── data_dictionary.md
+│   ├── metrics.json         # single source of the README results table
+│   ├── snowflake/           # Snowflake setup SQL, credit query, walkthrough
 │   ├── model_cards/
 │   │   ├── degradation_model.md
 │   │   ├── undercut_classifier.md
