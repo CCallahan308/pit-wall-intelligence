@@ -1,32 +1,53 @@
 {
   "schema_version": 1,
-  "provenance": "transcribed",
-  "provenance_note": "green-flag table of commit 80a008f; dataset counts from notebooks/03_model_validation.ipynb; n_train and n_test were not recorded",
-  "generated_at_utc": "2026-12-13T00:00:00Z",
-  "generated_by": "transcribed by hand; replaced on the next scripts/train_and_validate.py run",
+  "provenance": "rerun",
+  "generated_at_utc": "2026-12-14T14:39:29Z",
+  "generated_by": "scripts/train_and_validate.py",
   "dataset": {
-    "seasons": [2020, 2021, 2023, 2024],
-    "n_races": 84,
-    "n_lap_rows": 89923,
-    "n_stints": 3798,
-    "n_pit_stops": 1952,
-    "n_circuits": 33
+    "seasons": [
+      2021
+    ],
+    "n_races": 22,
+    "n_lap_rows": 23303,
+    "n_stints": 891,
+    "n_pit_stops": 510,
+    "n_circuits": 22
   },
   "undercut": {
     "training_filter": "pit_type == 'GREEN'",
-    "n_examples": 1667,
-    "base_rate": 0.098,
-    "n_train": null,
-    "n_test": null,
-    "n_train_races": 62,
-    "n_test_races": 21,
-    "cv_auc_mean": 0.662,
-    "cv_auc_std": 0.053,
+    "n_examples": 391,
+    "base_rate": 0.1432225063938619,
+    "n_train": 260,
+    "n_test": 131,
+    "n_train_races": 15,
+    "n_test_races": 6,
+    "cv_auc_mean": 0.6586333009362354,
+    "cv_auc_std": 0.08336620869263545,
     "models": [
-      {"name": "constant (base rate)", "auc": 0.5, "brier": 0.0877, "log_loss": 0.319},
-      {"name": "threshold rule (tyre_age >= 15)", "auc": 0.448, "brier": 0.238, "log_loss": 0.669},
-      {"name": "logistic regression (balanced)", "auc": 0.706, "brier": 0.214, "log_loss": 0.617},
-      {"name": "LightGBM (isotonic calibrated)", "auc": 0.674, "brier": 0.0837, "log_loss": 0.301}
+      {
+        "name": "constant (base rate)",
+        "auc": 0.5,
+        "brier": 0.11333969465648852,
+        "log_loss": 0.3876198298153155
+      },
+      {
+        "name": "threshold rule (tyre_age >= 7)",
+        "auc": 0.47497420020639836,
+        "brier": 0.31383110687022897,
+        "log_loss": 0.8260508622472864
+      },
+      {
+        "name": "logistic regression (balanced)",
+        "auc": 0.717234262125903,
+        "brier": 0.15850683490847353,
+        "log_loss": 0.5158137047130597
+      },
+      {
+        "name": "LightGBM (isotonic calibrated)",
+        "auc": 0.7469040247678018,
+        "brier": 0.1100071870538149,
+        "log_loss": 0.36393525648347613
+      }
     ]
   }
 }

@@ -21,25 +21,23 @@ It is positioned as a **strategy quantification** tool — not a race-winner pre
 
 <!-- metrics:start (generated from docs/metrics.json; do not edit by hand) -->
 
-> **Not yet re-run.** These values were transcribed from the previous README (green-flag table of commit 80a008f; dataset counts from notebooks/03_model_validation.ipynb; n_train and n_test were not recorded). Run `make train` to replace them with a fresh evaluation.
-
-Source: [`docs/metrics.json`](docs/metrics.json). Data: 84 races across seasons 2020, 2021, 2023, 2024: 89,923 lap rows, 3,798 stints, 1,952 pit stops of all types, 33 circuits.
+Source: [`docs/metrics.json`](docs/metrics.json), written by `scripts/train_and_validate.py` on 2026-12-14. Data: 22 races across seasons 2021: 23,303 lap rows, 891 stints, 510 pit stops of all types, 22 circuits.
 
 ### Undercut classifier — model comparison
 
-Group-aware split: `GroupShuffleSplit` on `(year, round_num)`, **62 train races, 21 test races, no race overlap.** Trained on **green-flag stops only** (1,667 stops, **base rate 9.8%** successful undercuts). SC/VSC stops are excluded because their dynamics are categorically different.
+Group-aware split: `GroupShuffleSplit` on `(year, round_num)`, **15 train races, 6 test races, no race overlap.** Trained on **green-flag stops only** (391 stops, **base rate 14.3%** successful undercuts). SC/VSC stops are excluded because their dynamics are categorically different.
 
 | Model | AUC | Brier | Log loss |
 |---|---|---|---|
-| constant (base rate) | 0.500 | 0.0877 | 0.319 |
-| threshold rule (tyre_age >= 15) | 0.448 | 0.2380 | 0.669 |
-| logistic regression (balanced) | **0.706** | 0.2140 | 0.617 |
-| LightGBM (isotonic calibrated) | 0.674 | **0.0837** | 0.301 |
-| 5-fold `GroupKFold` AUC (LightGBM), mean ± std | 0.662 ± 0.053 | — | — |
+| constant (base rate) | 0.500 | 0.1133 | 0.388 |
+| threshold rule (tyre_age >= 7) | 0.475 | 0.3138 | 0.826 |
+| logistic regression (balanced) | 0.717 | 0.1585 | 0.516 |
+| LightGBM (isotonic calibrated) | **0.747** | **0.1100** | 0.364 |
+| 5-fold `GroupKFold` AUC (LightGBM), mean ± std | 0.659 ± 0.083 | — | — |
 
-- Best ranker (highest test AUC): **logistic regression (balanced)**.
+- Best ranker (highest test AUC): **LightGBM (isotonic calibrated)**.
 - Best-calibrated probabilities (lowest Brier): **LightGBM (isotonic calibrated)**.
-- **threshold rule (tyre_age >= 15)** has AUC 0.448. An AUC under 0.5 means the model ranks stops worse than chance on this test split.
+- **threshold rule (tyre_age >= 7)** has AUC 0.475. An AUC under 0.5 means the model ranks stops worse than chance on this test split.
 
 <!-- metrics:end -->
 
