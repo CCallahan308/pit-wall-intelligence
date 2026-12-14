@@ -6,3 +6,24 @@ pitwall:
       path: "../data/processed/pitwall.duckdb"
       threads: 1   # DuckDB file-lock contention with multiple threads on Windows
       # parquet is now built-in to duckdb; httpfs only needed for remote reads.
+
+    # Optional cloud target: `make dbt-snowflake` or `dbt build --target snowflake`.
+    # Every value comes from an environment variable. Nothing secret lives here.
+    # Auth is key-pair (Snowflake is retiring single-factor passwords for
+    # service users). See docs/snowflake/README.md for setup.
+    snowflake:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT', '') }}"
+      user: "{{ env_var('SNOWFLAKE_USER', '') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH', '') }}"
+      private_key_passphrase: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PASSPHRASE', '') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'PITWALL_DBT_ROLE') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'PITWALL_WH') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'PITWALL') }}"
+      schema: "{{ env_var('SNOWFLAKE_SCHEMA', 'ANALYTICS') }}"
+      threads: 4
+      # Tags every dbt query so the credit report can filter QUERY_HISTORY.
+      query_tag: pitwall_dbt
+      client_session_keep_alive: false
+      connect_retries: 2
+      connect_timeout: 30

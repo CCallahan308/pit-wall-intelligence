@@ -1,0 +1,26 @@
+version: 2
+
+# Raw lap data, as loaded into Snowflake by scripts/load_snowflake.py.
+#
+# The DuckDB target does not use this source: stg_laps reads the partitioned
+# parquet files under data/raw/laps/ directly. The source is therefore enabled
+# only for the Snowflake target, which keeps `dbt build` on DuckDB unchanged.
+sources:
+  - name: raw
+    database: "{{ env_var('SNOWFLAKE_DATABASE', 'PITWALL') }}"
+    schema: "{{ env_var('SNOWFLAKE_RAW_SCHEMA', 'RAW') }}"
+    config:
+      enabled: "{{ target.type == 'snowflake' }}"
+    tables:
+      - name: laps
+        description: >
+          One row per driver-lap-session as exported from FastF1 parquet.
+          Time columns (LapTime, Sector*Time, PitInTime, PitOutTime) are
+          nanosecond integers. _LOADED_AT is the COPY INTO scan time.
+        config:
+          loaded_at_field: _loaded_at
+          # The dataset is historical, so a stale load is a warning sign, not
+          # an outage. Warn after a week; fail after 30 days (trial length).
+          freshness:
+            warn_after: {count: 7, period: day}
+            error_after: {count: 30, period: day}

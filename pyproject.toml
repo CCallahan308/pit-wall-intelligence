@@ -37,6 +37,7 @@ dependencies = [
     "rich>=13.7",
     "python-dotenv>=1.0",
     "mlflow>=3.12.0",
+    "dbt-snowflake>=1.12.6",
 ]
 
 [project.optional-dependencies]

@@ -13,6 +13,8 @@ What it does:
   6. Saves calibration plot + feature-importance plot to docs/model_cards/figures/
   7. Logs every run to MLflow (local SQLite backend)
   8. Writes model_comparison.json with the full table
+  9. Writes docs/metrics.json, the single source for the README metrics table
+     (render it with scripts/render_readme_metrics.py, or `make train`)
 
 Run with: uv run python scripts/train_and_validate.py
 """
@@ -22,6 +24,7 @@ from __future__ import annotations
 import json
 import warnings
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 import duckdb
@@ -42,6 +45,7 @@ from sklearn.preprocessing import StandardScaler
 
 from pitwall.config import PROCESSED_DIR
 from pitwall.features.undercut import build_features
+from pitwall.metrics_report import GREEN_FILTER, METRICS_PATH, SCHEMA_VERSION, validate_metrics
 from pitwall.models.degradation_curve import DegradationModel
 from pitwall.models.pit_cost import circuit_pit_cost
 from pitwall.models.undercut_classifier import FEATURE_COLS, UndercutClassifier
@@ -343,6 +347,43 @@ def save_feature_importance_plot(clf: UndercutClassifier, out_path: Path) -> dic
 
 
 # ============================================================
+# docs/metrics.json
+# ============================================================
+
+
+def build_metrics_record(
+    all_laps: pd.DataFrame,
+    stints: pd.DataFrame,
+    pits: pd.DataFrame,
+    comparison: dict,
+    n_examples: int,
+) -> dict:
+    """Assemble the README's single source of numbers from this run."""
+    races = all_laps[["Year", "Round"]].drop_duplicates()
+    record = {
+        "schema_version": SCHEMA_VERSION,
+        "provenance": "rerun",
+        "generated_at_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "generated_by": "scripts/train_and_validate.py",
+        "dataset": {
+            "seasons": sorted(int(y) for y in all_laps["Year"].unique()),
+            "n_races": len(races),
+            "n_lap_rows": len(all_laps),
+            "n_stints": len(stints),
+            "n_pit_stops": len(pits),
+            "n_circuits": int(all_laps["CircuitName"].nunique()),
+        },
+        "undercut": {
+            "training_filter": GREEN_FILTER if "pit_type" in pits.columns else "none",
+            "n_examples": int(n_examples),
+            **{k: v for k, v in comparison.items() if k != "models"},
+            "models": comparison["models"],
+        },
+    }
+    return validate_metrics(record)
+
+
+# ============================================================
 # Main pipeline
 # ============================================================
 
@@ -519,6 +560,9 @@ def main() -> None:
         ],
     }
     (PROCESSED_DIR / "model_comparison.json").write_text(json.dumps(comparison, indent=2))
+    metrics = build_metrics_record(all_laps, stints, pits_raw, comparison, len(feats))
+    METRICS_PATH.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
+    print(f"  Metrics for README: {METRICS_PATH.relative_to(PROJECT_ROOT)}")
 
     # Calibration plot for the LightGBM and logistic regression
     cal_path = FIGURES_DIR / "calibration.png"

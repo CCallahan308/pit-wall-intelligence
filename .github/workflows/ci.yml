@@ -36,3 +36,13 @@ jobs:
 
       - name: Run pytest
         run: uv run pytest tests/ -v --tb=short
+
+      # No raw data in CI, so dbt cannot build here. Parsing still catches
+      # broken SQL Jinja, YAML and refs for both targets. Snowflake parsing
+      # needs no credentials or connection.
+      - name: dbt parse (duckdb + snowflake)
+        working-directory: dbt
+        run: |
+          uv run dbt deps
+          uv run dbt parse --target dev
+          uv run dbt parse --target snowflake

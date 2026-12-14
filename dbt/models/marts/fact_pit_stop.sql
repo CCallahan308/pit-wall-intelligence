@@ -26,15 +26,24 @@
 --   6 = Virtual Safety Car Deployed
 --   7 = Virtual Safety Car Ending
 
+-- Portability note (DuckDB + Snowflake):
+--   * Percentiles use the ordered-set form percentile_cont(p) within group
+--     (order by x), which both engines accept as an aggregate.
+--   * Snowflake's percentile_cont window form rejects ORDER BY and explicit
+--     frames, so the rolling +/-5-lap baseline is computed with a self-join
+--     on lap sequence instead of a ROWS frame. Same rows, same result.
+--   * Window specs are written inline (no named WINDOW clause).
+
 with driver_baseline as (
     select
         year, round_num, driver_code,
-        quantile_cont(lap_time_fuel_corrected_s, 0.10) as race_clean_median_s
+        percentile_cont(0.10) within group (order by lap_time_fuel_corrected_s)
+            as race_clean_median_s
     from {{ ref('int_clean_laps') }}
     where is_clean_lap
     group by 1, 2, 3
 ),
-all_laps as (
+sequenced as (
     select
         l.year, l.round_num, l.circuit_name, l.driver_code, l.lap_number,
         l.lap_time_fuel_corrected_s,
@@ -42,26 +51,58 @@ all_laps as (
         l.is_clean_lap,
         l.track_status,
         d.race_clean_median_s,
-        lead(l.lap_time_fuel_corrected_s) over w  as next_lap_time_s,
-        lead(l.track_status) over w               as next_lap_status,
+        -- Position of the lap in the driver's race, used for the +/-5-row
+        -- baseline window below.
+        row_number() over (
+            partition by l.year, l.round_num, l.driver_code order by l.lap_number
+        )                                          as lap_seq,
+        lead(l.lap_time_fuel_corrected_s) over (
+            partition by l.year, l.round_num, l.driver_code order by l.lap_number
+        )                                          as next_lap_time_s,
+        lead(l.track_status) over (
+            partition by l.year, l.round_num, l.driver_code order by l.lap_number
+        )                                          as next_lap_status,
         -- Track status of nearby laps so we can classify the pit window
-        lag(l.track_status, 1) over w             as prev1_status,
-        lag(l.track_status, 2) over w             as prev2_status,
-        lead(l.track_status, 2) over w            as fwd2_status,
-        quantile_cont(
-            case when l.is_clean_lap then l.lap_time_fuel_corrected_s end,
-            0.10
-        ) over (
-            partition by l.year, l.round_num, l.driver_code
-            order by l.lap_number
-            rows between 5 preceding and 5 following
-        )                                          as baseline_s
+        lag(l.track_status, 1) over (
+            partition by l.year, l.round_num, l.driver_code order by l.lap_number
+        )                                          as prev1_status,
+        lag(l.track_status, 2) over (
+            partition by l.year, l.round_num, l.driver_code order by l.lap_number
+        )                                          as prev2_status,
+        lead(l.track_status, 2) over (
+            partition by l.year, l.round_num, l.driver_code order by l.lap_number
+        )                                          as fwd2_status
     from {{ ref('int_clean_laps') }} l
     left join driver_baseline d
       on l.year = d.year and l.round_num = d.round_num and l.driver_code = d.driver_code
-    window w as (
-        partition by l.year, l.round_num, l.driver_code order by l.lap_number
-    )
+),
+rolling_baseline as (
+    -- 10th percentile of clean laps in the 5 laps before and after each
+    -- in-lap. Only in-laps need a baseline, so the join starts from them.
+    select
+        p.year, p.round_num, p.driver_code, p.lap_seq,
+        percentile_cont(0.10) within group (
+            order by case when w.is_clean_lap then w.lap_time_fuel_corrected_s end
+        )                                          as baseline_s
+    from sequenced p
+    join sequenced w
+      on  w.year = p.year
+      and w.round_num = p.round_num
+      and w.driver_code = p.driver_code
+      and w.lap_seq between p.lap_seq - 5 and p.lap_seq + 5
+    where p.pit_in_time_s is not null
+    group by 1, 2, 3, 4
+),
+all_laps as (
+    select
+        s.*,
+        b.baseline_s
+    from sequenced s
+    left join rolling_baseline b
+      on  s.year = b.year
+      and s.round_num = b.round_num
+      and s.driver_code = b.driver_code
+      and s.lap_seq = b.lap_seq
 ),
 classified as (
     select
@@ -88,11 +129,11 @@ labelled as (
         *,
         -- Classification order matters: SC trumps VSC trumps yellow trumps green
         case
-            when position('5' in window_status) > 0 then 'RED'
-            when position('4' in window_status) > 0 then 'SC'
-            when position('6' in window_status) > 0
-                 or position('7' in window_status) > 0 then 'VSC'
-            when position('2' in window_status) > 0 then 'YELLOW'
+            when {{ dbt.position("'5'", 'window_status') }} > 0 then 'RED'
+            when {{ dbt.position("'4'", 'window_status') }} > 0 then 'SC'
+            when {{ dbt.position("'6'", 'window_status') }} > 0
+                 or {{ dbt.position("'7'", 'window_status') }} > 0 then 'VSC'
+            when {{ dbt.position("'2'", 'window_status') }} > 0 then 'YELLOW'
             else 'GREEN'
         end                                                              as pit_type
     from classified
