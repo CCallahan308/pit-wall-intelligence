@@ -143,7 +143,8 @@ def export_sql(source_glob: str, out_path: str) -> str:
     cols = ",\n    ".join(f"cast({c} as {t}) as {c}" for c, t, _ in RAW_LAP_COLUMNS)
     return (
         f"copy (\n  select\n    {cols}\n"
-        f"  from read_parquet({_sql_string(source_glob)}, hive_partitioning = true)\n"
+        f"  from read_parquet({_sql_string(source_glob)}, hive_partitioning = true,"
+        f" union_by_name = true)\n"
         f") to {_sql_string(out_path)} (format parquet)"
     )
 

@@ -1,0 +1,62 @@
+[
+ {
+  "driver_number": 1,
+  "lap_number": 1,
+  "date_start": "2023-03-05T15:03:38.500000+00:00",
+  "lap_duration": 99.359,
+  "duration_sector_1": 33.103,
+  "duration_sector_2": 42.414,
+  "duration_sector_3": 23.842,
+  "is_pit_out_lap": false
+ },
+ {
+  "driver_number": 1,
+  "lap_number": 2,
+  "date_start": "2023-03-05T15:05:17.858000+00:00",
+  "lap_duration": 97.974,
+  "duration_sector_1": 31.342,
+  "duration_sector_2": 42.504,
+  "duration_sector_3": 24.128,
+  "is_pit_out_lap": false
+ },
+ {
+  "driver_number": 1,
+  "lap_number": 13,
+  "date_start": "2023-03-05T15:23:17.760000+00:00",
+  "lap_duration": 98.482,
+  "duration_sector_1": 31.389,
+  "duration_sector_2": 42.907,
+  "duration_sector_3": 24.186,
+  "is_pit_out_lap": false
+ },
+ {
+  "driver_number": 1,
+  "lap_number": 14,
+  "date_start": "2023-03-05T15:24:56.258000+00:00",
+  "lap_duration": 101.295,
+  "duration_sector_1": 31.427,
+  "duration_sector_2": 42.876,
+  "duration_sector_3": 26.992,
+  "is_pit_out_lap": false
+ },
+ {
+  "driver_number": 1,
+  "lap_number": 15,
+  "date_start": "2023-03-05T15:26:37.537000+00:00",
+  "lap_duration": 118.378,
+  "duration_sector_1": 51.854,
+  "duration_sector_2": 42.629,
+  "duration_sector_3": 23.895,
+  "is_pit_out_lap": true
+ },
+ {
+  "driver_number": 1,
+  "lap_number": 16,
+  "date_start": "2023-03-05T15:28:36.254000+00:00",
+  "lap_duration": 97.801,
+  "duration_sector_1": 31.209,
+  "duration_sector_2": 42.711,
+  "duration_sector_3": 23.881,
+  "is_pit_out_lap": false
+ }
+]

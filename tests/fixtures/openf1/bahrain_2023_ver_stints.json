@@ -1,0 +1,32 @@
+[
+ {
+  "meeting_key": 1141,
+  "session_key": 7953,
+  "stint_number": 1,
+  "driver_number": 1,
+  "lap_start": 1,
+  "lap_end": 14,
+  "compound": "SOFT",
+  "tyre_age_at_start": 3
+ },
+ {
+  "meeting_key": 1141,
+  "session_key": 7953,
+  "stint_number": 2,
+  "driver_number": 1,
+  "lap_start": 15,
+  "lap_end": 36,
+  "compound": "SOFT",
+  "tyre_age_at_start": 0
+ },
+ {
+  "meeting_key": 1141,
+  "session_key": 7953,
+  "stint_number": 3,
+  "driver_number": 1,
+  "lap_start": 37,
+  "lap_end": 57,
+  "compound": "HARD",
+  "tyre_age_at_start": 0
+ }
+]

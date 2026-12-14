@@ -13,7 +13,10 @@ with raw as (
     select *
     from read_parquet(
         '../data/raw/laps/year=*/round=*/session=*.parquet',
-        hive_partitioning = true
+        hive_partitioning = true,
+        -- FastF1 files carry ~35 columns, OpenF1 files only the 19 used here;
+        -- match columns by name, not position.
+        union_by_name = true
     )
 {%- else %}
     select *

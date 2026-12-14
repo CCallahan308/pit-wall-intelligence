@@ -1,0 +1,182 @@
+[
+ {
+  "date": "2023-04-02T04:20:00+00:00",
+  "driver_number": null,
+  "lap_number": 1,
+  "category": "Flag",
+  "flag": "GREEN",
+  "scope": "Track",
+  "sector": null,
+  "message": "GREEN LIGHT - PIT EXIT OPEN"
+ },
+ {
+  "date": "2023-04-02T05:03:18+00:00",
+  "driver_number": null,
+  "lap_number": 1,
+  "category": "Flag",
+  "flag": "GREEN",
+  "scope": "Track",
+  "sector": null,
+  "message": "GREEN LIGHT - PIT EXIT OPEN"
+ },
+ {
+  "date": "2023-04-02T05:04:27+00:00",
+  "driver_number": null,
+  "lap_number": 1,
+  "category": "SafetyCar",
+  "flag": null,
+  "scope": null,
+  "sector": null,
+  "message": "SAFETY CAR DEPLOYED"
+ },
+ {
+  "date": "2023-04-02T05:07:27+00:00",
+  "driver_number": null,
+  "lap_number": 3,
+  "category": "SafetyCar",
+  "flag": null,
+  "scope": null,
+  "sector": null,
+  "message": "SAFETY CAR IN THIS LAP"
+ },
+ {
+  "date": "2023-04-02T05:09:12+00:00",
+  "driver_number": null,
+  "lap_number": 3,
+  "category": "Flag",
+  "flag": "CLEAR",
+  "scope": "Track",
+  "sector": null,
+  "message": "TRACK CLEAR"
+ },
+ {
+  "date": "2023-04-02T05:14:24+00:00",
+  "driver_number": null,
+  "lap_number": 7,
+  "category": "SafetyCar",
+  "flag": null,
+  "scope": null,
+  "sector": null,
+  "message": "SAFETY CAR DEPLOYED"
+ },
+ {
+  "date": "2023-04-02T05:17:02+00:00",
+  "driver_number": null,
+  "lap_number": 8,
+  "category": "Flag",
+  "flag": "RED",
+  "scope": "Track",
+  "sector": null,
+  "message": "RED FLAG"
+ },
+ {
+  "date": "2023-04-02T05:32:43+00:00",
+  "driver_number": null,
+  "lap_number": 9,
+  "category": "Flag",
+  "flag": "CLEAR",
+  "scope": "Track",
+  "sector": null,
+  "message": "TRACK CLEAR"
+ },
+ {
+  "date": "2023-04-02T05:48:36+00:00",
+  "driver_number": null,
+  "lap_number": 18,
+  "category": "SafetyCar",
+  "flag": null,
+  "scope": null,
+  "sector": null,
+  "message": "VIRTUAL SAFETY CAR DEPLOYED"
+ },
+ {
+  "date": "2023-04-02T05:50:38+00:00",
+  "driver_number": null,
+  "lap_number": 19,
+  "category": "SafetyCar",
+  "flag": null,
+  "scope": null,
+  "sector": null,
+  "message": "VIRTUAL SAFETY CAR ENDING"
+ },
+ {
+  "date": "2023-04-02T05:50:52+00:00",
+  "driver_number": null,
+  "lap_number": 19,
+  "category": "Flag",
+  "flag": "CLEAR",
+  "scope": "Track",
+  "sector": null,
+  "message": "TRACK CLEAR"
+ },
+ {
+  "date": "2023-04-02T06:38:32+00:00",
+  "driver_number": null,
+  "lap_number": 54,
+  "category": "SafetyCar",
+  "flag": null,
+  "scope": null,
+  "sector": null,
+  "message": "SAFETY CAR DEPLOYED"
+ },
+ {
+  "date": "2023-04-02T06:41:07+00:00",
+  "driver_number": null,
+  "lap_number": 55,
+  "category": "Flag",
+  "flag": "RED",
+  "scope": "Track",
+  "sector": null,
+  "message": "RED FLAG"
+ },
+ {
+  "date": "2023-04-02T06:51:10+00:00",
+  "driver_number": null,
+  "lap_number": 56,
+  "category": "Flag",
+  "flag": "CLEAR",
+  "scope": "Track",
+  "sector": null,
+  "message": "TRACK CLEAR"
+ },
+ {
+  "date": "2023-04-02T07:00:26+00:00",
+  "driver_number": null,
+  "lap_number": 57,
+  "category": "Flag",
+  "flag": "RED",
+  "scope": "Track",
+  "sector": null,
+  "message": "RED FLAG"
+ },
+ {
+  "date": "2023-04-02T07:23:16+00:00",
+  "driver_number": null,
+  "lap_number": 58,
+  "category": "Flag",
+  "flag": "CLEAR",
+  "scope": "Track",
+  "sector": null,
+  "message": "TRACK CLEAR"
+ },
+ {
+  "date": "2023-04-02T07:35:58+00:00",
+  "driver_number": null,
+  "lap_number": 58,
+  "category": "Flag",
+  "flag": "CHEQUERED",
+  "scope": "Track",
+  "sector": null,
+  "message": "CHEQUERED FLAG"
+ },
+ {
+  "date": "2023-04-02T07:37:06+00:00",
+  "driver_number": null,
+  "lap_number": 58,
+  "category": "Flag",
+  "flag": "RED",
+  "scope": "Track",
+  "sector": null,
+  "message": "RED FLAG"
+ }
+]

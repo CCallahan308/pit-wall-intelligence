@@ -1,0 +1,182 @@
+[
+ {
+  "date": "2023-03-05T14:20:00+00:00",
+  "driver_number": null,
+  "lap_number": 1,
+  "category": "Flag",
+  "flag": "GREEN",
+  "scope": "Track",
+  "sector": null,
+  "message": "GREEN LIGHT - PIT EXIT OPEN"
+ },
+ {
+  "date": "2023-03-05T14:23:00+00:00",
+  "driver_number": null,
+  "lap_number": 1,
+  "category": "Flag",
+  "flag": "YELLOW",
+  "scope": "Sector",
+  "sector": 10,
+  "message": "YELLOW IN TRACK SECTOR 10"
+ },
+ {
+  "date": "2023-03-05T14:23:04+00:00",
+  "driver_number": null,
+  "lap_number": 1,
+  "category": "Flag",
+  "flag": "CLEAR",
+  "scope": "Sector",
+  "sector": 10,
+  "message": "CLEAR IN TRACK SECTOR 10"
+ },
+ {
+  "date": "2023-03-05T15:03:38+00:00",
+  "driver_number": null,
+  "lap_number": 1,
+  "category": "Flag",
+  "flag": "GREEN",
+  "scope": "Track",
+  "sector": null,
+  "message": "GREEN LIGHT - PIT EXIT OPEN"
+ },
+ {
+  "date": "2023-03-05T15:04:09+00:00",
+  "driver_number": null,
+  "lap_number": 1,
+  "category": "Flag",
+  "flag": "YELLOW",
+  "scope": "Sector",
+  "sector": 4,
+  "message": "YELLOW IN TRACK SECTOR 4"
+ },
+ {
+  "date": "2023-03-05T15:04:09+00:00",
+  "driver_number": null,
+  "lap_number": 1,
+  "category": "Flag",
+  "flag": "CLEAR",
+  "scope": "Sector",
+  "sector": 4,
+  "message": "CLEAR IN TRACK SECTOR 4"
+ },
+ {
+  "date": "2023-03-05T15:05:17+00:00",
+  "driver_number": null,
+  "lap_number": 2,
+  "category": "Flag",
+  "flag": "YELLOW",
+  "scope": "Sector",
+  "sector": 11,
+  "message": "YELLOW IN TRACK SECTOR 11"
+ },
+ {
+  "date": "2023-03-05T15:05:52+00:00",
+  "driver_number": null,
+  "lap_number": 2,
+  "category": "Flag",
+  "flag": "CLEAR",
+  "scope": "Sector",
+  "sector": 11,
+  "message": "CLEAR IN TRACK SECTOR 11"
+ },
+ {
+  "date": "2023-03-05T15:06:52+00:00",
+  "driver_number": null,
+  "lap_number": 2,
+  "category": "Flag",
+  "flag": "CLEAR",
+  "scope": "Sector",
+  "sector": 11,
+  "message": "CLEAR IN TRACK SECTOR 11"
+ },
+ {
+  "date": "2023-03-05T16:10:01+00:00",
+  "driver_number": null,
+  "lap_number": 41,
+  "category": "Flag",
+  "flag": "YELLOW",
+  "scope": "Sector",
+  "sector": 16,
+  "message": "YELLOW IN TRACK SECTOR 16"
+ },
+ {
+  "date": "2023-03-05T16:10:19+00:00",
+  "driver_number": null,
+  "lap_number": 41,
+  "category": "SafetyCar",
+  "flag": null,
+  "scope": null,
+  "sector": null,
+  "message": "VIRTUAL SAFETY CAR DEPLOYED"
+ },
+ {
+  "date": "2023-03-05T16:11:53+00:00",
+  "driver_number": null,
+  "lap_number": 42,
+  "category": "Flag",
+  "flag": "CLEAR",
+  "scope": "Sector",
+  "sector": 16,
+  "message": "CLEAR IN TRACK SECTOR 16"
+ },
+ {
+  "date": "2023-03-05T16:11:55+00:00",
+  "driver_number": null,
+  "lap_number": 42,
+  "category": "SafetyCar",
+  "flag": null,
+  "scope": null,
+  "sector": null,
+  "message": "VIRTUAL SAFETY CAR ENDING"
+ },
+ {
+  "date": "2023-03-05T16:12:08+00:00",
+  "driver_number": null,
+  "lap_number": 42,
+  "category": "Flag",
+  "flag": "CLEAR",
+  "scope": "Track",
+  "sector": null,
+  "message": "TRACK CLEAR"
+ },
+ {
+  "date": "2023-03-05T16:37:31+00:00",
+  "driver_number": null,
+  "lap_number": 57,
+  "category": "Flag",
+  "flag": "CHEQUERED",
+  "scope": "Track",
+  "sector": null,
+  "message": "CHEQUERED FLAG"
+ },
+ {
+  "date": "2023-03-05T15:08:47+00:00",
+  "driver_number": null,
+  "lap_number": 4,
+  "category": "Other",
+  "flag": null,
+  "scope": null,
+  "sector": null,
+  "message": "CAR 4 (NOR) TIME 1:39.777 DELETED - TRACK LIMITS AT TURN 4 LAP 3 18:07:34"
+ },
+ {
+  "date": "2023-03-05T15:18:43+00:00",
+  "driver_number": null,
+  "lap_number": 10,
+  "category": "Other",
+  "flag": null,
+  "scope": null,
+  "sector": null,
+  "message": "CAR 77 (BOT) TIME 1:40.564 DELETED - TRACK LIMITS AT TURN 4 LAP 7 18:14:14"
+ },
+ {
+  "date": "2023-03-05T15:19:29+00:00",
+  "driver_number": null,
+  "lap_number": 10,
+  "category": "Other",
+  "flag": null,
+  "scope": null,
+  "sector": null,
+  "message": "CAR 16 (LEC) TIME 1:38.614 DELETED - TRACK LIMITS AT TURN 4 LAP 8 18:15:41"
+ }
+]
