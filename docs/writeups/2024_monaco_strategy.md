@@ -1,3 +1,7 @@
+> **Caveat (read first):** the numbers in this note do not all trace to code committed in this repository
+> (for example the 21.8 s Monaco pit loss differs from the 25.39 s in the generated retrospective), and it contains an internal
+> inconsistency about Perez. Treat it as an unverified narrative. For reproducible results see `undercut_label_study.md`.
+
 # Reconstructing Monaco 2024: a strategy retrospective
 
 > "Track position is everything at Monaco." — every strategist, every year.
