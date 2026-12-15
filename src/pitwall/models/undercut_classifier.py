@@ -5,7 +5,8 @@ within the next 5 laps vs. staying out?
 
 Model:
   - LightGBM gradient boosting
-  - Isotonic calibration on a held-out slice for honest probabilities
+  - Isotonic calibration via cross-fitting (group-aware when `groups` is given to
+    fit(), so stops from one race never sit on both sides of a calibration fold)
   - SHAP global + per-prediction explanations (used in the Streamlit app)
 
 Features (all engineered from stint + lap data):
@@ -33,6 +34,7 @@ import numpy as np
 import pandas as pd
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.metrics import brier_score_loss, roc_auc_score
+from sklearn.model_selection import GroupKFold
 
 FEATURE_COLS: list[str] = [
     "gap_ahead_s",
@@ -51,13 +53,47 @@ FEATURE_COLS: list[str] = [
 ]
 
 
+CALIBRATION_FOLDS = 5
+
+
+def grouped_calibration_folds(
+    y: pd.Series | np.ndarray,
+    groups: pd.Series | np.ndarray,
+    n_splits: int = CALIBRATION_FOLDS,
+) -> list[tuple[np.ndarray, np.ndarray]]:
+    """GroupKFold (train, test) positional index pairs for CalibratedClassifierCV.
+
+    No group id appears on both sides of any fold. The number of folds is
+    capped at the number of distinct groups (GroupKFold requires that).
+    """
+    groups = np.asarray(groups)
+    if len(groups) != len(y):
+        raise ValueError(f"groups ({len(groups)}) and y ({len(y)}) must have the same length")
+    k = min(n_splits, len(np.unique(groups)))
+    if k < 2:
+        raise ValueError("need at least 2 distinct groups for grouped calibration")
+    return [(tr, te) for tr, te in GroupKFold(n_splits=k).split(np.zeros(len(groups)), y, groups)]
+
+
 @dataclass
 class UndercutClassifier:
     model: CalibratedClassifierCV | None = None
     feature_cols: list[str] = field(default_factory=lambda: list(FEATURE_COLS))
     metrics: dict = field(default_factory=dict)
 
-    def fit(self, X: pd.DataFrame, y: pd.Series) -> UndercutClassifier:
+    def fit(
+        self,
+        X: pd.DataFrame,
+        y: pd.Series,
+        groups: pd.Series | np.ndarray | None = None,
+    ) -> UndercutClassifier:
+        """Fit LightGBM + isotonic calibration.
+
+        `groups` (one id per row of X, e.g. year+round of the race) makes the
+        calibration folds group-aware. Without it the folds are sklearn's
+        default stratified, non-grouped K-fold, which mixes stops from the same
+        race across the calibration split; pass it whenever race ids exist.
+        """
         base = lgb.LGBMClassifier(
             n_estimators=400,
             learning_rate=0.05,
@@ -70,9 +106,15 @@ class UndercutClassifier:
             objective="binary",
             random_state=42,
             n_jobs=-1,
+            # Bit-for-bit reproducible training regardless of thread count.
+            deterministic=True,
+            force_row_wise=True,
             verbose=-1,
         )
-        self.model = CalibratedClassifierCV(base, method="isotonic", cv=5)
+        cv: int | list[tuple[np.ndarray, np.ndarray]] = CALIBRATION_FOLDS
+        if groups is not None:
+            cv = grouped_calibration_folds(y, groups)
+        self.model = CalibratedClassifierCV(base, method="isotonic", cv=cv)
         self.model.fit(X[self.feature_cols], y)
         return self
 

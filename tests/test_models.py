@@ -11,8 +11,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from pitwall.models import undercut_classifier as uc_module
 from pitwall.models.degradation_curve import DegradationModel
-from pitwall.models.undercut_classifier import FEATURE_COLS, UndercutClassifier
+from pitwall.models.undercut_classifier import (
+    FEATURE_COLS,
+    UndercutClassifier,
+    grouped_calibration_folds,
+)
 
 
 def _synthetic_laps(
@@ -123,3 +128,91 @@ def test_degradation_predict_delta_zero_at_fresh_tyre(compound):
     model = DegradationModel(min_samples_per_curve=10).fit(stints=pd.DataFrame(), laps=laps)
     delta = model.predict_delta(compound, "Circuit_0", np.array([1]))
     assert np.isclose(delta[0], 0.0, atol=1e-6)
+
+
+# ---------------------------------------------------------------------------
+# Group-aware calibration folds
+# ---------------------------------------------------------------------------
+
+
+def _grouped_data(n_groups: int = 12, per_group: int = 25, seed: int = 3):
+    rng = np.random.default_rng(seed)
+    n = n_groups * per_group
+    X = pd.DataFrame({col: rng.normal(0, 1, n) for col in FEATURE_COLS})
+    y = pd.Series((X["tyre_age"] + rng.normal(0, 1, n) > 0.5).astype(int))
+    groups = np.repeat(np.arange(n_groups), per_group)
+    return X, y, groups
+
+
+def _assert_group_disjoint(folds, groups):
+    seen_test = []
+    for tr, te in folds:
+        assert set(groups[tr]).isdisjoint(set(groups[te]))
+        assert len(set(tr) & set(te)) == 0
+        seen_test.extend(te.tolist())
+    # every row is in exactly one test fold
+    assert sorted(seen_test) == list(range(len(groups)))
+
+
+def test_grouped_calibration_folds_never_split_a_group():
+    _, y, groups = _grouped_data()
+    folds = grouped_calibration_folds(y, groups)
+    assert len(folds) == 5
+    _assert_group_disjoint(folds, groups)
+
+
+def test_grouped_calibration_folds_caps_splits_at_group_count():
+    _, y, groups = _grouped_data(n_groups=3)
+    folds = grouped_calibration_folds(y, groups, n_splits=5)
+    assert len(folds) == 3
+    _assert_group_disjoint(folds, groups)
+
+
+def test_grouped_calibration_folds_validates_inputs():
+    _, y, groups = _grouped_data()
+    with pytest.raises(ValueError, match="same length"):
+        grouped_calibration_folds(y, groups[:-1])
+    with pytest.raises(ValueError, match="at least 2"):
+        grouped_calibration_folds(y, np.zeros(len(y)))
+
+
+def _spy_on_calibrator(monkeypatch):
+    """Record the `cv` the classifier hands to CalibratedClassifierCV."""
+    captured: dict = {}
+    real = uc_module.CalibratedClassifierCV
+
+    def spy(*args, **kwargs):
+        captured["cv"] = kwargs.get("cv")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(uc_module, "CalibratedClassifierCV", spy)
+    return captured
+
+
+def test_fit_with_groups_passes_group_disjoint_folds_to_calibrator(monkeypatch):
+    captured = _spy_on_calibrator(monkeypatch)
+    X, y, groups = _grouped_data()
+    clf = UndercutClassifier().fit(X, y, groups=groups)
+
+    cv = captured["cv"]
+    assert isinstance(cv, list) and len(cv) == 5
+    _assert_group_disjoint(cv, groups)
+    proba = clf.predict_proba(X)
+    assert np.all((proba >= 0) & (proba <= 1))
+
+
+def test_fit_without_groups_keeps_default_cv(monkeypatch):
+    captured = _spy_on_calibrator(monkeypatch)
+    X, y, _ = _grouped_data()
+    UndercutClassifier().fit(X, y)
+    assert captured["cv"] == 5
+
+
+def test_lightgbm_training_is_deterministic():
+    X, y, groups = _grouped_data()
+    p1 = UndercutClassifier().fit(X, y, groups=groups).predict_proba(X)
+    p2 = UndercutClassifier().fit(X, y, groups=groups).predict_proba(X)
+    np.testing.assert_array_equal(p1, p2)
+    base = UndercutClassifier().fit(X, y, groups=groups).model.calibrated_classifiers_[0].estimator
+    assert base.get_params()["deterministic"] is True
+    assert base.get_params()["force_row_wise"] is True
