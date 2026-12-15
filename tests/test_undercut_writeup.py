@@ -12,7 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _renderer():
-    spec = importlib.util.spec_from_file_location("render_undercut_writeup", ROOT / "scripts" / "render_undercut_writeup.py")
+    spec = importlib.util.spec_from_file_location(
+        "render_undercut_writeup", ROOT / "scripts" / "render_undercut_writeup.py"
+    )
     assert spec and spec.loader
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
