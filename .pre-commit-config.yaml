@@ -20,7 +20,7 @@ repos:
       - id: detect-private-key
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.6.9
+    rev: v0.15.14  # keep in step with ruff in uv.lock
     hooks:
       - id: ruff
         args: [--fix, --exit-non-zero-on-fix]
@@ -28,6 +28,15 @@ repos:
 
   - repo: local
     hooks:
+      # Runs in the project environment (not an isolated pre-commit venv) so it
+      # sees the same stubs/deps as CI. Paths come from [tool.mypy] files.
+      - id: mypy
+        name: mypy
+        entry: uv run mypy
+        language: system
+        types: [python]
+        pass_filenames: false
+
       # Fast unit tests on changed files only. CI runs the full suite.
       - id: pytest-fast
         name: pytest (fast subset)
