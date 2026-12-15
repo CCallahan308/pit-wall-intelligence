@@ -117,3 +117,128 @@ def test_simulate_race_rejects_mismatched_compounds():
     }
     r = client.post("/simulate_race", json=payload)
     assert r.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# Input bounds on /simulate_race (DoS guard) and base-rate handling
+# ---------------------------------------------------------------------------
+
+
+def _driver(code: str = "VER", **overrides):
+    d = {
+        "code": code,
+        "grid": 1,
+        "base_pace_s": 82.5,
+        "pit_laps": [22],
+        "compounds": ["MEDIUM", "HARD"],
+    }
+    d.update(overrides)
+    return d
+
+
+def _sim_payload(drivers=None, **overrides):
+    p = {
+        "circuit": "Italian Grand Prix",
+        "total_laps": 53,
+        "n_sim": 100,
+        "drivers": drivers if drivers is not None else [_driver("VER"), _driver("HAM", grid=2)],
+    }
+    p.update(overrides)
+    return p
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        # fewer than 2 / more than 22 drivers
+        _sim_payload(drivers=[_driver("VER")]),
+        _sim_payload(drivers=[_driver(f"D{i:02d}", grid=1 + i % 22) for i in range(23)]),
+        # pit_laps: non-positive, over the lap ceiling, too many entries
+        _sim_payload(drivers=[_driver("VER", pit_laps=[0]), _driver("HAM")]),
+        _sim_payload(drivers=[_driver("VER", pit_laps=[81]), _driver("HAM")]),
+        _sim_payload(
+            drivers=[
+                _driver("VER", pit_laps=[5, 10, 15, 20, 25, 30], compounds=["SOFT"] * 7),
+                _driver("HAM"),
+            ]
+        ),
+        # unknown compound
+        _sim_payload(drivers=[_driver("VER", compounds=["MEDIUM", "PURPLE"]), _driver("HAM")]),
+        # circuit length / emptiness
+        _sim_payload(circuit="x" * 65),
+        _sim_payload(circuit=""),
+    ],
+    ids=[
+        "one-driver",
+        "23-drivers",
+        "pit-lap-zero",
+        "pit-lap-81",
+        "six-stops",
+        "bad-compound",
+        "long-circuit",
+        "empty-circuit",
+    ],
+)
+def test_simulate_race_rejects_unbounded_or_invalid_inputs(payload):
+    r = client.post("/simulate_race", json=payload)
+    assert r.status_code == 422
+
+
+def test_simulate_race_rejects_pit_lap_at_or_after_finish():
+    # 422 must win over the 503 "model not loaded" path.
+    payload = _sim_payload(
+        total_laps=53, drivers=[_driver("VER", pit_laps=[53]), _driver("HAM", grid=2)]
+    )
+    r = client.post("/simulate_race", json=payload)
+    assert r.status_code == 422
+    assert "total_laps" in r.json()["detail"]
+
+
+def test_simulate_race_accepts_lowercase_compounds():
+    payload = _sim_payload(
+        drivers=[_driver("VER", compounds=["medium", "hard"]), _driver("HAM", grid=2)]
+    )
+    r = client.post("/simulate_race", json=payload)
+    # 200 with a model, 503 without -- but never a validation error.
+    assert r.status_code in (200, 503)
+
+
+class _StubClassifier:
+    """Minimal stand-in exposing what the endpoint touches."""
+
+    model = object()
+
+    def __init__(self, metrics: dict):
+        self.metrics = metrics
+
+    def predict_proba(self, X):
+        return [0.2]
+
+
+_UNDERCUT_PAYLOAD = {
+    "gap_ahead_s": 1.8,
+    "gap_behind_s": 2.5,
+    "tyre_age": 18,
+    "laps_remaining": 32,
+    "race_progress_pct": 0.36,
+}
+
+
+def test_predict_undercut_reports_stored_base_rate(monkeypatch):
+    import api.main as api_main
+
+    monkeypatch.setattr(api_main, "_CLF", _StubClassifier({"base_rate": 0.096}))
+    r = client.post("/predict_undercut", json=_UNDERCUT_PAYLOAD)
+    assert r.status_code == 200
+    assert r.json()["base_rate"] == pytest.approx(0.096)
+
+
+def test_predict_undercut_base_rate_is_null_when_artifact_has_none(monkeypatch):
+    """No silent fallback to a hard-coded constant."""
+    import api.main as api_main
+
+    monkeypatch.setattr(api_main, "_CLF", _StubClassifier({}))
+    r = client.post("/predict_undercut", json=_UNDERCUT_PAYLOAD)
+    assert r.status_code == 200
+    assert r.json()["base_rate"] is None
+    assert r.json()["prob_gain"] == pytest.approx(0.2)
