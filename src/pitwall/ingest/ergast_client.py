@@ -16,12 +16,13 @@ ERGAST_BASE = "https://ergast.com/api/f1"
 logger = logging.getLogger(__name__)
 
 
-def _get(path: str, params: dict[str, Any] | None = None) -> dict:
+def _get(path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
     url = f"{ERGAST_BASE}/{path}.json"
     params = (params or {}) | {"limit": 1000}
     r = httpx.get(url, params=params, timeout=30)
     r.raise_for_status()
-    return r.json()
+    payload: dict[str, Any] = r.json()
+    return payload
 
 
 def race_results(year: int, rnd: int | None = None) -> pd.DataFrame:

@@ -8,6 +8,7 @@ re-fitting.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 import joblib
 
@@ -25,7 +26,7 @@ def load_degradation_model(path: Path | str = DEG_MODEL_PATH) -> DegradationMode
     if not p.exists():
         return None
     try:
-        return joblib.load(p)
+        return cast(DegradationModel, joblib.load(p))
     except Exception:
         return None
 
@@ -36,6 +37,6 @@ def load_undercut_classifier(path: Path | str = UNDERCUT_MODEL_PATH) -> Undercut
     if not p.exists():
         return None
     try:
-        return joblib.load(p)
+        return cast(UndercutClassifier, joblib.load(p))
     except Exception:
         return None

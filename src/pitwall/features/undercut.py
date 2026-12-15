@@ -43,7 +43,7 @@ COMPOUND_IDX = {"SOFT": 0, "MEDIUM": 1, "HARD": 2, "INTERMEDIATE": 3, "WET": 4}
 class FeatureContext:
     """Pre-computed per-race lookups shared across stops."""
 
-    cum_time_by_lap: dict[tuple[int, int, str], float]
+    cum_time_by_lap: dict[tuple[int, int, str, int], float]
     position_at_lap: dict[tuple[int, int, str, int], int]
     stint_position_at_lap: dict[tuple[int, int, str, int], int]
     pit_loss_by_circuit: dict[str, float]
@@ -55,7 +55,7 @@ class FeatureContext:
 def _build_context(all_laps: pd.DataFrame, pits: pd.DataFrame) -> FeatureContext:
     """Pre-compute per-race lookups that are reused for every pit stop."""
 
-    cum_time: dict[tuple[int, int, str], float] = {}
+    cum_time: dict[tuple[int, int, str, int], float] = {}
     position_at_lap: dict[tuple[int, int, str, int], int] = {}
     stint_position_at_lap: dict[tuple[int, int, str, int], int] = {}
 

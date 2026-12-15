@@ -78,7 +78,7 @@ class UndercutClassifier:
 
     def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
         assert self.model is not None, "fit() the model first"
-        return self.model.predict_proba(X[self.feature_cols])[:, 1]
+        return np.asarray(self.model.predict_proba(X[self.feature_cols])[:, 1])
 
     def evaluate(self, X: pd.DataFrame, y: pd.Series) -> dict[str, float]:
         proba = self.predict_proba(X)

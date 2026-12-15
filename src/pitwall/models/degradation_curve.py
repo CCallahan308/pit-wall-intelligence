@@ -71,19 +71,19 @@ class DegradationModel:
         ages = np.atleast_1d(np.asarray(tyre_age, dtype=float))
         key = (compound, circuit)
         if key in self.curves:
-            return self.curves[key].predict(ages)
+            return np.asarray(self.curves[key].predict(ages))
         if compound in self.global_curves:
             baseline = self.circuit_baseline.get(
                 circuit, np.nanmedian(list(self.circuit_baseline.values()))
             )
-            return self.global_curves[compound].predict(ages) + baseline
+            return np.asarray(self.global_curves[compound].predict(ages) + baseline)
         return np.full_like(ages, np.nan)
 
     def predict_delta(self, compound: str, circuit: str, tyre_age: np.ndarray | int) -> np.ndarray:
         """Pace loss vs. a fresh tyre of the same compound at the same circuit."""
         ages = np.atleast_1d(np.asarray(tyre_age, dtype=float))
         fresh = self.predict_pace(compound, circuit, np.array([1.0]))
-        return self.predict_pace(compound, circuit, ages) - fresh
+        return np.asarray(self.predict_pace(compound, circuit, ages) - fresh)
 
     def mae(self, stints: pd.DataFrame, laps: pd.DataFrame) -> float:
         """MAE in seconds between predicted and actual fuel-corrected lap time."""

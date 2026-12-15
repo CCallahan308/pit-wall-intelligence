@@ -32,7 +32,8 @@ jobs:
           uv run ruff format --check src/ tests/ app/ scripts/ api/
 
       - name: Type check
-        run: uv run mypy src/ || true   # informational for now
+        # Targets come from [tool.mypy] files in pyproject.toml (src/pitwall, api).
+        run: uv run mypy
 
       - name: Run pytest
         run: uv run pytest tests/ -v --tb=short

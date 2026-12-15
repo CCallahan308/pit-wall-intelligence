@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import time
+from typing import Any
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
@@ -119,13 +120,14 @@ def health() -> dict:
 
 
 @app.get("/model_info")
-def model_info() -> dict:
+def model_info() -> dict[str, Any]:
     """Latest metrics from the most recent train_and_validate run."""
     if not _COMPARISON_PATH.exists():
         raise HTTPException(
             status_code=503, detail="Models not trained yet. Run scripts/train_and_validate.py."
         )
-    return json.loads(_COMPARISON_PATH.read_text())
+    payload: dict[str, Any] = json.loads(_COMPARISON_PATH.read_text())
+    return payload
 
 
 @app.post("/predict_undercut", response_model=UndercutResponse)
