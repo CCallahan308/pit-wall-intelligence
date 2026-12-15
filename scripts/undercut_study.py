@@ -488,7 +488,9 @@ def fig_label(sec: dict) -> None:
     _style(ax)
     groups = sec["label_rate_by_cars_ahead_stopping"]
     xs = list(groups)
-    bx.bar(xs, [groups[k]["rate"] for k in xs], color=BLUE, width=0.55)
+    bx.bar(xs, [groups[k]["rate"] for k in xs], color=ORANGE, width=0.55)
+    bx.axhline(sec["base_rate"]["est"], color=INK, ls="--", lw=1)
+    bx.text(2.45, sec["base_rate"]["est"] + 0.004, "all stops", ha="right", color=INK, fontsize=8)
     for i, k in enumerate(xs):
         bx.text(
             i,
@@ -517,7 +519,7 @@ def fig_gap(res: pd.DataFrame, sec: dict) -> None:
         m.predict_proba(xs.reshape(-1, 1))[:, 1],
         color=GREY,
         lw=1.5,
-        label="logistic fit, all attempts",
+        label="logistic fit on the scored attempts (log gap)",
     )
     centers = {"0-1.5 s": 0.75, "1.5-3 s": 2.25, "3-5 s": 4.0, ">5 s": 6.5}
     for lab, e in sec["by_gap_bin"].items():
@@ -540,7 +542,9 @@ def fig_gap(res: pd.DataFrame, sec: dict) -> None:
             color=INK,
             fontsize=9,
         )
-    ax.set_xlabel("Gap to the rival at the end of the lap before the stop (s)")
+    ax.set_xlabel(
+        "Gap to the rival at the end of the lap before the stop (s). (bin midpoints; last bin at 6.5)"
+    )
     ax.set_ylabel("P(attacker ahead of rival after rival's out-lap)")
     ax.set_ylim(0, 1.05)
     ax.set_title("Undercut success against a named rival, by starting gap", loc="left", color=INK)
@@ -571,10 +575,11 @@ def fig_models(sec: dict) -> None:
         )
         ax.text(a["hi"] + 0.01, yi, f"{a['est']:.2f}", va="center", color=INK)
     ax.axvline(0.5, color=GREY, ls="--", lw=1)
+    ax.text(0.505, 1.45, "chance", color=GREY, fontsize=8)
     ax.set_yticks(y, list(labels.values()))
     ax.set_xlim(0.4, 1.0)
     ax.set_xlabel("Out-of-fold AUC (race-grouped CV, 95% CI from resampling races)")
-    ax.set_title("Nothing beats the gap by a margin the data can resolve", loc="left", color=INK)
+    ax.set_title("Out-of-fold AUC by model", loc="left", color=INK)
     _style(ax)
     fig.tight_layout()
     fig.savefig(FIG / "model_comparison.png", dpi=150)
