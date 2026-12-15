@@ -15,6 +15,8 @@ We compute this per circuit, with bootstrap CIs.
 
 from __future__ import annotations
 
+import zlib
+
 import numpy as np
 import pandas as pd
 
@@ -65,15 +67,31 @@ def pit_loss_per_stop(
     return pd.DataFrame(rows)
 
 
-def circuit_pit_cost(stops: pd.DataFrame, n_bootstrap: int = 1000) -> pd.DataFrame:
-    """Median pit loss per circuit with bootstrap 95% CI."""
+def _circuit_rng(seed: int, circuit: object) -> np.random.Generator:
+    """RNG that depends only on (seed, circuit name).
+
+    A single generator shared across the circuit loop makes every CI depend on
+    which circuits came earlier, so adding one circuit would shift all the
+    others. zlib.crc32 is stable across processes (unlike builtin hash()).
+    """
+    return np.random.default_rng([seed, zlib.crc32(str(circuit).encode("utf-8"))])
+
+
+def circuit_pit_cost(stops: pd.DataFrame, n_bootstrap: int = 1000, seed: int = 42) -> pd.DataFrame:
+    """Median pit loss per circuit with a bootstrap 95% CI *of the median*.
+
+    The CI is the percentile interval of the bootstrap distribution of the
+    median, so it brackets the reported ``MedianPitLossS``. Each circuit is
+    resampled with its own RNG seeded from (seed, circuit), so results for a
+    circuit do not change when other circuits are added or removed.
+    """
     rows = []
-    rng = np.random.default_rng(42)
     for circuit, g in stops.groupby("CircuitName"):
         x = g["PitLossS"].dropna().to_numpy()
         if len(x) < 5:
             continue
-        boot = rng.choice(x, size=(n_bootstrap, len(x)), replace=True).mean(axis=1)
+        rng = _circuit_rng(seed, circuit)
+        boot = np.median(rng.choice(x, size=(n_bootstrap, len(x)), replace=True), axis=1)
         rows.append(
             {
                 "CircuitName": circuit,
