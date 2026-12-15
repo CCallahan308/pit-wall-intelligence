@@ -88,13 +88,6 @@ def audit_section(audit: pd.DataFrame, rng: np.random.Generator) -> dict:
     late = audit["neutralised_late"]
     explained = any_stop | any_ret | late
 
-    def share_of_positives(mask: pd.Series) -> Callable[[pd.DataFrame], float]:
-        def f(d: pd.DataFrame) -> float:
-            p = d["label"] == 1
-            return float(mask.loc[d.index][p].mean()) if p.any() else float("nan")
-
-        return f
-
     # bootstrap needs index-stable frames; give each tag as a column instead
     d = audit.assign(any_stop=any_stop, any_ret=any_ret, late=late, explained=explained)
 
@@ -513,10 +506,12 @@ def fig_label(sec: dict) -> None:
 def fig_gap(res: pd.DataFrame, sec: dict) -> None:
     fig, ax = plt.subplots(figsize=(8, 4.2))
     xs = np.linspace(0.2, 9, 100)
-    m = LogisticRegression(C=1e6, max_iter=1000).fit(res[["gap0_s"]], res["success"].astype(int))
+    m = LogisticRegression(C=1e6, max_iter=1000).fit(
+        pd.DataFrame({"log_gap": np.log(res["gap0_s"])}), res["success"].astype(int)
+    )
     ax.plot(
         xs,
-        m.predict_proba(xs.reshape(-1, 1))[:, 1],
+        m.predict_proba(pd.DataFrame({"log_gap": np.log(xs)}))[:, 1],
         color=GREY,
         lw=1.5,
         label="logistic fit on the scored attempts (log gap)",

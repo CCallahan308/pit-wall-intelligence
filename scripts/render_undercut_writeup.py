@@ -66,7 +66,10 @@ def render(template: str, data: dict) -> str:
             return f"{est * 100:.0f}% (95% CI {node['lo'] * 100:.0f}-{node['hi'] * 100:.0f}%)"
         return f"{est:.{d}f} (95% CI {node['lo']:.{d}f}-{node['hi']:.{d}f})"
 
-    return _PLACEHOLDER.sub(sub, template)
+    out = _PLACEHOLDER.sub(sub, template)
+    if "{{" in out or "}}" in out:
+        raise ValueError("unrendered or malformed placeholder left in the output")
+    return out
 
 
 def main() -> int:

@@ -40,3 +40,9 @@ def test_render_formats() -> None:
     assert mod.render("{{pci:x}}", data) == "50% (95% CI 25-75%)"
     assert mod.render("{{numci:x:2}}", data) == "0.50 (95% CI 0.25-0.75)"
     assert mod.render("{{int:n}}", data) == "1,234"
+
+
+def test_render_rejects_malformed_placeholder() -> None:
+    mod = _renderer()
+    with pytest.raises(ValueError):
+        mod.render("{{pct x}}", {"x": {"est": 0.5}})

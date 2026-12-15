@@ -60,7 +60,7 @@ Of {{int:attempts/funnel/stops}} stops (the funnel starts from every stop, while
 
 The ordering by gap holds in the lower bound. In the upper bound the 3-5 s and over 5 s bins are about equal, so it does not hold there. Both bounds are worst cases, not plausible scenarios, and the levels move a lot. Overall, success is {{pci:attempts/success_rate}}, and the median time gain over the rival is {{numci:attempts/median_gain_s:1}} s.
 
-A fitted curve of success against gap crosses 50% at {{numci:attempts/gap_at_50pct_success_s:1}} s. I would not quote that as a rule. It describes the scored sample and moves with the definition of "answered": {{num:sensitivity/max_response_4_laps/gap_at_50pct_success_s:1}} s if the rival must stop within four laps, {{num:sensitivity/max_response_8_laps/gap_at_50pct_success_s:1}} s within eight.
+A logistic fit on the raw gap (not the log-gap curve drawn in the figure) crosses 50% at {{numci:attempts/gap_at_50pct_success_s:1}} s. I would not quote that as a rule. It describes the scored sample and moves with the definition of "answered": {{num:sensitivity/max_response_4_laps/gap_at_50pct_success_s:1}} s if the rival must stop within four laps, {{num:sensitivity/max_response_8_laps/gap_at_50pct_success_s:1}} s within eight.
 
 Running totals by maximum gap:
 
