@@ -21,25 +21,23 @@ It is positioned as a **strategy quantification** tool — not a race-winner pre
 
 <!-- metrics:start (generated from docs/metrics.json; do not edit by hand) -->
 
-> **Not yet re-run.** These values were transcribed from the previous README (green-flag table of commit 80a008f; dataset counts from notebooks/03_model_validation.ipynb; n_train and n_test were not recorded). Run `make train` to replace them with a fresh evaluation.
-
-Source: [`docs/metrics.json`](docs/metrics.json). Data: 84 races across seasons 2020, 2021, 2023, 2024: 89,923 lap rows, 3,798 stints, 1,952 pit stops of all types, 33 circuits.
+Source: [`docs/metrics.json`](docs/metrics.json), written by `scripts/train_and_validate.py` on 2026-12-14. Data: 68 races across seasons 2021, 2023, 2024: 74,072 lap rows, 3,048 stints, 1,746 pit stops of all types, 29 circuits.
 
 ### Undercut classifier — model comparison
 
-Group-aware split: `GroupShuffleSplit` on `(year, round_num)`, **62 train races, 21 test races, no race overlap.** Trained on **green-flag stops only** (1,667 stops, **base rate 9.8%** successful undercuts). SC/VSC stops are excluded because their dynamics are categorically different.
+Group-aware split: `GroupShuffleSplit` on `(year, round_num)`, **49 train races, 17 test races, no race overlap.** Trained on **green-flag stops only** (1,394 stops, **base rate 9.6%** successful undercuts). SC/VSC stops are excluded because their dynamics are categorically different.
 
 | Model | AUC | Brier | Log loss |
 |---|---|---|---|
-| constant (base rate) | 0.500 | 0.0877 | 0.319 |
-| threshold rule (tyre_age >= 15) | 0.448 | 0.2380 | 0.669 |
-| logistic regression (balanced) | **0.706** | 0.2140 | 0.617 |
-| LightGBM (isotonic calibrated) | 0.674 | **0.0837** | 0.301 |
-| 5-fold `GroupKFold` AUC (LightGBM), mean ± std | 0.662 ± 0.053 | — | — |
+| constant (base rate) | 0.500 | 0.0758 | 0.286 |
+| threshold rule (tyre_age >= 5) | 0.457 | 0.2964 | 0.792 |
+| logistic regression (balanced) | **0.804** | 0.2262 | 0.646 |
+| LightGBM (isotonic calibrated) | 0.757 | **0.0711** | 0.253 |
+| 5-fold `GroupKFold` AUC (LightGBM), mean ± std | 0.717 ± 0.058 | — | — |
 
 - Best ranker (highest test AUC): **logistic regression (balanced)**.
 - Best-calibrated probabilities (lowest Brier): **LightGBM (isotonic calibrated)**.
-- **threshold rule (tyre_age >= 15)** has AUC 0.448. An AUC under 0.5 means the model ranks stops worse than chance on this test split.
+- **threshold rule (tyre_age >= 5)** has AUC 0.457. An AUC under 0.5 means the model ranks stops worse than chance on this test split.
 
 <!-- metrics:end -->
 
@@ -149,8 +147,11 @@ uv sync --extra dev
 # Pull one race to verify the install works
 uv run python scripts/smoke_test.py
 
-# Pull more seasons (resumable)
-uv run python scripts/ingest_seasons.py --start 2020 --end 2024
+# Pull more seasons (resumable). FastF1 serves 2021 without an F1 account;
+# 2023-2024 come from OpenF1 (free, no account).
+uv run python scripts/ingest_seasons.py --start 2021 --end 2021
+uv run python -m pitwall.ingest.openf1_client --year 2023
+uv run python -m pitwall.ingest.openf1_client --year 2024
 
 # Build dbt warehouse, fit models, generate plots, log to MLflow
 cd dbt && uv run dbt build --threads 1 && cd ..
@@ -233,7 +234,9 @@ Every metric in this README is reproducible:
 
 ```bash
 uv sync --extra dev
-uv run python scripts/ingest_seasons.py --start 2020 --end 2024
+uv run python scripts/ingest_seasons.py --start 2021 --end 2021
+uv run python -m pitwall.ingest.openf1_client --year 2023
+uv run python -m pitwall.ingest.openf1_client --year 2024
 cd dbt && uv run dbt build --threads 1 && cd ..
 uv run python scripts/train_and_validate.py   # writes docs/metrics.json
 uv run python scripts/render_readme_metrics.py  # refreshes the README results table
@@ -305,7 +308,7 @@ This is a portfolio-shaped ML system, not a production race-strategy product. Ho
 - **No telemetry-level features.** Tyre-temperature warm-up, brake balance, dirty-air pace loss are all absent — FastF1 doesn't expose them at race quality.
 - **No driver-specific residual.** A real model would learn that Hamilton/Pérez are softer on tyres than the global curve suggests. We use a global per-(compound, circuit) curve.
 - **No wet-race features.** The 2023 Dutch GP wet→dry transition is a clear failure mode in `fact_stint` slopes. Documented in the walkthrough notebook.
-- **2022 season missing.** Ingesting 2022 fails: FastF1 loads each session without error, but the parsed lap table is empty, so the first access raises `DataNotLoadedError`. This happens for every 2022 race we tried, across the FastF1 versions tested. The root cause inside FastF1's handling of the 2022 live-timing data is not confirmed. Details and unblock options: `docs/known_limitations.md` §1.
+- **2020 and 2022 missing; 2023-24 come from OpenF1.** The F1 live-timing archive now answers 401 unless you sign in with an F1 account, and FastF1's public mirror only holds 2021, so FastF1 can no longer load 2020, 2022, 2023 or 2024 without an account. 2023 and 2024 are rebuilt from [OpenF1](https://openf1.org) by `pitwall.ingest.openf1_client` in the same raw schema. OpenF1 has no per-lap track status, so for those seasons `TrackStatus` is rebuilt from race-control messages (safety car, VSC, red and yellow flags), and pit in/out laps come from tyre stints. Details: `docs/known_limitations.md` §1.
 - **Cross-circuit generalization is weak.** Within-circuit MAE 1.4s, LOCO MAE 9.4s. In production you'd always have FP1/FP2/FP3 data for the current circuit; the model isn't designed for zero-shot circuit application.
 - **Class imbalance.** Successful undercuts are rare (see the base rate in the results table). LightGBM is well-calibrated, but the LR baseline trades calibration for ranking. Worth discussing in interviews.
 
@@ -319,7 +322,7 @@ pit-wall-intelligence/
 │   ├── main.py
 │   └── Dockerfile
 ├── src/pitwall/             # Library code
-│   ├── ingest/              # FastF1 + Ergast clients
+│   ├── ingest/              # FastF1, OpenF1 + Ergast clients
 │   ├── features/            # Real undercut feature builder
 │   ├── transform/           # Fuel correction, stint features
 │   ├── models/              # Degradation, pit cost, undercut, loaders

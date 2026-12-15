@@ -2,28 +2,29 @@
 
 A repository's credibility depends on what it discloses, not just what it builds. These are the things we know we don't do well, with concrete notes for anyone evaluating the project.
 
-## 1. 2022 season missing
+## 1. Seasons 2020 and 2022 missing; 2023-24 rebuilt from OpenF1
 
-**Symptom.** `scripts/ingest_seasons.py --start 2022 --end 2022` returns `DataNotLoadedError: The data you are trying to access has not been loaded yet. See Session.load` for ~22 of 22 races.
+**Symptom.** `scripts/ingest_seasons.py` returns `DataNotLoadedError: The data you are trying to access has not been loaded yet. See Session.load` for every race of 2020, 2022, 2023 and 2024. Only 2021 loads.
 
-**Diagnosis.** FastF1 fetches schedules from the Ergast service and timing data from the F1 live-timing endpoints. For the 2022 season, the live-timing endpoints return responses that FastF1 fails to parse — `session.load(laps=True, ...)` completes without raising, but the parsed `session.laps` attribute remains empty, so the first attribute access raises `DataNotLoadedError`. This is reproducible across FastF1 versions tested here.
+**Diagnosis (re-checked December 2026).** With FastF1 debug logging on, every timing request to `livetiming.formula1.com/static/...` answers **401 Unauthorized**. FastF1 then falls back to its public mirror, `livetiming-mirror.fastf1.dev`, which answers **404** for 2020, 2023 and 2024 sessions and only serves 2021. FastF1 3.10 can sign in to an F1 account to get past the 401, but that needs a personal F1 login. Separately, FastF1 caps its own API use at 500 calls an hour; each failed session still costs ~25 calls, so a multi-season run stalls on that cap too. (The earlier note here blamed 2022 on a FastF1 parse failure; the 401 explains it.)
 
-**What we tried.**
-- `fastf1.set_log_level("WARNING")` to surface the underlying parse failure: surfaced as a generic timing-integrity warning, no actionable fix.
-- Spacing requests by 60s to dodge any rate limiting: no change.
-- Using the `Ergast` backend directly: works for results data but not lap-level timing.
+**What we did.** 2023 and 2024 come from [OpenF1](https://openf1.org) (free, no account) through `src/pitwall/ingest/openf1_client.py`, which writes the same `data/raw/laps/year=Y/round=RR/session=R.parquet` layout and the same 19 columns as `RAW_LAP_COLUMNS`. OpenF1 starts in 2023, so 2020 and 2022 stay missing.
 
-**Impact.** Models are trained on 2020 + 2021 + 2023 + 2024 (85 races). No 2022 data.
-- For the degradation model, missing one season means 33 circuits become ~28 unique circuits (some 2022 circuits are also raced in other seasons).
-- For the undercut classifier, ~22 fewer races in training.
-- For the simulator, fewer reference points for circuit-specific tuning.
+**How the OpenF1 columns are built, and where they differ from FastF1.**
+- *Round*: order of the season's Grands Prix by date, skipping testing and cancelled meetings (2023 Imola), which matches FastF1's round numbers. Sprint weekends contribute only the Grand Prix.
+- *CircuitName*: OpenF1 `meeting_name`, the same strings FastF1 uses for `EventName`.
+- *LapTime, sectors*: OpenF1 seconds converted to nanoseconds. OpenF1 usually times lap 1, where FastF1 sometimes leaves it empty. Laps over 300 s are left untimed: OpenF1 times a lap straight through a red-flag stoppage (up to ~2,600 s), where FastF1 leaves it empty.
+- *Stint, Compound, TyreLife*: from OpenF1 stints, with `TyreLife = tyre_age_at_start + (lap - lap_start) + 1`, so a new tyre reads 1 on its first lap as in FastF1.
+- *PitInTime / PitOutTime*: OpenF1's pit table is empty for many 2023-24 races, so stops come from stints. The in-lap is the last lap of any stint that has a successor; the out-lap is the lap OpenF1 flags `is_pit_out_lap`. The stored times are approximate (lap end / lap start from the scheduled session start); the warehouse only uses whether they are null. A tyre change during a red flag therefore also shows as a stop, as it does in FastF1.
+- *TrackStatus*: OpenF1 has no per-lap track status. It is rebuilt from race-control messages as FastF1 codes (1 clear, 2 yellow, 4 safety car, 5 red flag, 6 VSC deployed, 7 VSC ending): the status at lap start plus every change during the lap. Safety car, VSC and red flag end at the next track-wide green or TRACK CLEAR (not the pit-exit-open green); sector yellows end on that sector's CLEAR. Messages stamped the same second count as one change. FastF1's own feed comes from a different source, so short yellows may differ lap by lap; SC/VSC/red periods should match.
+- *Position*: last value from OpenF1's position feed at or before the lap ends.
+- *Deleted*: true only when a race-control message names the car, the deleted time and the lap.
 
-**What would unblock this.**
-- Wait for a FastF1 release with explicit 2022-data-source support.
-- Switch to `fastf1-livetiming` for the 2022 backfill specifically.
-- Manually scrape Ergast lap-by-lap data for 2022 and shim it into the same `data/raw/laps/year=2022/...` parquet layout. Schema is documented in `docs/data_dictionary.md`.
+**Impact.** Models are trained on 2021 (FastF1) + 2023 + 2024 (OpenF1). Pit-type labels (GREEN/SC/VSC/...) for 2023-24 depend on the rebuilt track status above.
 
-**Status.** Documented; not blocked on us to fix; will revisit when FastF1 ships a fix.
+**What would unblock 2020/2022.** Sign in with an F1 account in FastF1 3.10+ and re-run `scripts/ingest_seasons.py`; the loader is resumable.
+
+**Status.** Worked around for 2023-24; 2020 and 2022 need an F1 account.
 
 ---
 
