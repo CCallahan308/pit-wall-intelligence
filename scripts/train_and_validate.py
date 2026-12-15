@@ -485,7 +485,12 @@ def main() -> None:
 
     with mlflow.start_run(run_name="undercut-lightgbm"):
         clf = UndercutClassifier()
-        clf.fit(feats[FEATURE_COLS].iloc[train_idx], feats["label"].iloc[train_idx])
+        clf.fit(
+            feats[FEATURE_COLS].iloc[train_idx],
+            feats["label"].iloc[train_idx],
+            groups=groups[train_idx],
+        )
+        clf.metrics["base_rate"] = float(feats["label"].iloc[train_idx].mean())
         clf_proba = clf.predict_proba(feats[FEATURE_COLS].iloc[test_idx])
         clf_y = feats["label"].iloc[test_idx].to_numpy()
         clf_result = ModelResult(
@@ -502,7 +507,7 @@ def main() -> None:
         cv_aucs = []
         for tr, te in gkf.split(feats, feats["label"], groups=groups):
             cv_clf = UndercutClassifier()
-            cv_clf.fit(feats[FEATURE_COLS].iloc[tr], feats["label"].iloc[tr])
+            cv_clf.fit(feats[FEATURE_COLS].iloc[tr], feats["label"].iloc[tr], groups=groups[tr])
             cv_proba = cv_clf.predict_proba(feats[FEATURE_COLS].iloc[te])
             cv_y = feats["label"].iloc[te].to_numpy()
             if len(np.unique(cv_y)) > 1:
@@ -516,7 +521,7 @@ def main() -> None:
             {
                 "n_estimators": 400,
                 "learning_rate": 0.05,
-                "calibration": "isotonic_5fold_cv",
+                "calibration": "isotonic_5fold_groupkfold",
                 "split": "GroupShuffleSplit on (year, round_num)",
                 "n_features": len(FEATURE_COLS),
             }

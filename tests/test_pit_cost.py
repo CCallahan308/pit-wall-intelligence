@@ -54,3 +54,58 @@ def test_circuit_pit_cost_returns_ci():
     assert len(cost) == 1
     assert cost["CI95LowS"].iloc[0] <= cost["MedianPitLossS"].iloc[0] <= cost["CI95HighS"].iloc[0]
     assert cost["CI95HighS"].iloc[0] > cost["CI95LowS"].iloc[0]  # CI has non-zero width
+
+
+def _synthetic_stops(circuits: dict[str, tuple[float, float]], n: int = 40) -> pd.DataFrame:
+    """Skewed pit losses (a few slow stops) so mean != median per circuit."""
+    rows = []
+    for i, (circuit, (loc, scale)) in enumerate(circuits.items()):
+        rng = np.random.default_rng(100 + i)
+        base = loc + rng.normal(0, scale, size=n)
+        slow = rng.random(n) < 0.15
+        base[slow] += rng.uniform(5, 15, size=slow.sum())
+        rows.extend({"CircuitName": circuit, "PitLossS": float(v)} for v in base)
+    return pd.DataFrame(rows)
+
+
+def test_median_lies_inside_its_own_ci_on_skewed_data():
+    """Regression: the CI used to bootstrap the *mean*, so the reported median
+    could fall outside its own 'median CI' when the data are right-skewed."""
+    stops = _synthetic_stops({"A": (22.0, 0.8), "B": (25.0, 1.0), "C": (20.0, 0.5)})
+    cost = circuit_pit_cost(stops, n_bootstrap=1000)
+    assert len(cost) == 3
+    for r in cost.itertuples():
+        assert r.CI95LowS <= r.MedianPitLossS <= r.CI95HighS, r.CircuitName
+        assert r.CI95HighS > r.CI95LowS
+
+
+def test_ci_is_for_the_median_not_the_mean():
+    stops = _synthetic_stops({"A": (22.0, 0.8)}, n=200)
+    r = circuit_pit_cost(stops, n_bootstrap=1000).iloc[0]
+    # Right-skewed data: mean is well above the median, and above the median CI.
+    assert r.MeanPitLossS > r.MedianPitLossS + 0.5
+    assert r.MeanPitLossS > r.CI95HighS
+
+
+def test_cis_stable_when_unrelated_circuit_is_added():
+    base = _synthetic_stops({"A": (22.0, 0.8), "C": (20.0, 0.5)})
+    more = _synthetic_stops({"A": (22.0, 0.8), "B": (25.0, 1.0), "C": (20.0, 0.5)})
+    # Same data for A and C in both frames (per-circuit generators are seeded by index,
+    # so rebuild A and C explicitly to keep their rows identical).
+    more = pd.concat(
+        [base[base["CircuitName"].isin(["A", "C"])], more[more["CircuitName"] == "B"]],
+        ignore_index=True,
+    )
+    c0 = circuit_pit_cost(base, n_bootstrap=500).set_index("CircuitName")
+    c1 = circuit_pit_cost(more, n_bootstrap=500).set_index("CircuitName")
+    cols = ["MedianPitLossS", "CI95LowS", "CI95HighS"]
+    pd.testing.assert_frame_equal(c0.loc[["A", "C"], cols], c1.loc[["A", "C"], cols])
+
+
+def test_ci_reproducible_for_fixed_seed_and_differs_across_seeds():
+    stops = _synthetic_stops({"A": (22.0, 0.8)})
+    a1 = circuit_pit_cost(stops, n_bootstrap=300, seed=1)
+    a2 = circuit_pit_cost(stops, n_bootstrap=300, seed=1)
+    b = circuit_pit_cost(stops, n_bootstrap=300, seed=2)
+    pd.testing.assert_frame_equal(a1, a2)
+    assert a1["CI95LowS"].iloc[0] != b["CI95LowS"].iloc[0]

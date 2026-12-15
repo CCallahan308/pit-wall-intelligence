@@ -6,6 +6,14 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+# Cancel superseded runs of the same ref (new push to a PR branch).
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -21,7 +29,8 @@ jobs:
         run: uv python install 3.11
 
       - name: Install dependencies
-        run: uv sync --extra dev
+        # --locked fails if uv.lock is out of date with pyproject.toml.
+        run: uv sync --locked --extra dev
 
       - name: Lint
         # Lint everywhere we have first-party code, not just src/ tests/.
@@ -32,10 +41,12 @@ jobs:
           uv run ruff format --check src/ tests/ app/ scripts/ api/
 
       - name: Type check
-        run: uv run mypy src/ || true   # informational for now
+        # Targets come from [tool.mypy] files in pyproject.toml (src/pitwall, api).
+        run: uv run mypy
 
       - name: Run pytest
-        run: uv run pytest tests/ -v --tb=short
+        # Coverage gate: 61% when introduced; ratchet upwards, never down.
+        run: uv run pytest tests/ -v --tb=short --cov=src/pitwall --cov=api --cov-fail-under=60
 
       # No raw data in CI, so dbt cannot build here. Parsing still catches
       # broken SQL Jinja, YAML and refs for both targets. Snowflake parsing

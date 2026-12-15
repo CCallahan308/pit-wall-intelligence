@@ -36,6 +36,14 @@ def race_parquet_path(year: int, rnd: int) -> str:
     return str(RAW_DIR / "laps" / f"year={year}" / f"round={rnd:02d}" / "session=R.parquet")
 
 
+def use_mirror_only() -> None:
+    """Point FastF1's live-timing base URL at its public mirror."""
+    from fastf1 import _api
+
+    _api.base_url = _api.base_url_mirror
+    logger.info("Using FastF1 live-timing mirror only: %s", _api.base_url)
+
+
 def ingest_one(year: int, rnd: int, name: str) -> str:
     """Return 'OK', 'SKIP', or 'FAIL: <reason>'."""
     path = race_parquet_path(year, rnd)
@@ -91,8 +99,19 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--start", type=int, default=2020)
     parser.add_argument("--end", type=int, default=2025)
+    parser.add_argument(
+        "--mirror-only",
+        action="store_true",
+        help=(
+            "Read live timing from FastF1's public mirror only. Use this where "
+            "livetiming.formula1.com is unreachable: FastF1 falls back to the "
+            "mirror on an HTTP error status, but not on a refused connection."
+        ),
+    )
     args = parser.parse_args()
 
+    if args.mirror_only:
+        use_mirror_only()
     setup_cache()
     logger.info("Ingesting race sessions for seasons %s-%s", args.start, args.end)
 

@@ -1,6 +1,6 @@
 """FastAPI inference service for Pit Wall Intelligence.
 
-Two routes:
+Routes:
   GET  /health
   POST /predict_undercut   - undercut success probability for a race state
   POST /simulate_race      - Monte Carlo finishing-position distribution
@@ -18,9 +18,10 @@ from __future__ import annotations
 
 import json
 import time
+from typing import Annotated, Any, Literal
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field
 
 from pitwall import __version__
 from pitwall.config import PROCESSED_DIR
@@ -48,6 +49,21 @@ _COMPARISON_PATH = PROCESSED_DIR / "model_comparison.json"
 # Request / response schemas
 # ============================================================
 
+# Bounds below cap the worst-case cost of one /simulate_race call
+# (drivers x stints x n_sim) so a single request cannot tie up the worker.
+MAX_DRIVERS = 22
+MAX_PIT_STOPS = 5
+MAX_LAPS = 80
+
+
+def _upper(v: Any) -> Any:
+    return v.upper() if isinstance(v, str) else v
+
+
+# Case-insensitive on input ("soft" -> "SOFT"); anything else is a 422.
+CompoundName = Literal["SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET"]
+Compound = Annotated[CompoundName, BeforeValidator(_upper)]
+
 
 class UndercutRequest(BaseModel):
     gap_ahead_s: float = Field(
@@ -73,25 +89,35 @@ class UndercutRequest(BaseModel):
 
 class UndercutResponse(BaseModel):
     prob_gain: float
-    base_rate: float
+    # Training-set base rate stored with the model artifact; null when the
+    # artifact carries none (we do not substitute a made-up constant).
+    base_rate: float | None
     model_version: str
     inference_ms: float
+
+
+def _default_compounds() -> list[CompoundName]:
+    return ["MEDIUM", "HARD"]
 
 
 class DriverPlanRequest(BaseModel):
     code: str = Field(..., min_length=2, max_length=4)
     grid: int = Field(..., ge=1, le=22)
     base_pace_s: float = Field(..., ge=50, le=200)
-    pit_laps: list[int] = Field(default_factory=list)
-    compounds: list[str] = Field(default_factory=lambda: ["MEDIUM", "HARD"])
+    pit_laps: list[Annotated[int, Field(ge=1, le=MAX_LAPS)]] = Field(
+        default_factory=list, max_length=MAX_PIT_STOPS
+    )
+    compounds: list[Compound] = Field(
+        default_factory=_default_compounds, min_length=1, max_length=MAX_PIT_STOPS + 1
+    )
 
 
 class SimulateRequest(BaseModel):
-    circuit: str
+    circuit: str = Field(..., min_length=1, max_length=64)
     total_laps: int = Field(..., ge=30, le=80)
     sc_rate_per_race: float = Field(0.6, ge=0.0, le=3.0)
     pit_loss_s: float = Field(22.0, ge=15, le=40)
-    drivers: list[DriverPlanRequest]
+    drivers: list[DriverPlanRequest] = Field(..., min_length=2, max_length=MAX_DRIVERS)
     n_sim: int = Field(1000, ge=100, le=5000)
 
 
@@ -119,13 +145,14 @@ def health() -> dict:
 
 
 @app.get("/model_info")
-def model_info() -> dict:
+def model_info() -> dict[str, Any]:
     """Latest metrics from the most recent train_and_validate run."""
     if not _COMPARISON_PATH.exists():
         raise HTTPException(
             status_code=503, detail="Models not trained yet. Run scripts/train_and_validate.py."
         )
-    return json.loads(_COMPARISON_PATH.read_text())
+    payload: dict[str, Any] = json.loads(_COMPARISON_PATH.read_text())
+    return payload
 
 
 @app.post("/predict_undercut", response_model=UndercutResponse)
@@ -137,7 +164,8 @@ def predict_undercut(req: UndercutRequest) -> UndercutResponse:
 
     X = pd.DataFrame([req.model_dump()])[FEATURE_COLS]
     prob = float(_CLF.predict_proba(X)[0])
-    base_rate = float(_CLF.metrics.get("base_rate", 0.106))
+    stored_base_rate = _CLF.metrics.get("base_rate")
+    base_rate = float(stored_base_rate) if stored_base_rate is not None else None
     return UndercutResponse(
         prob_gain=prob,
         base_rate=base_rate,
@@ -150,9 +178,13 @@ def predict_undercut(req: UndercutRequest) -> UndercutResponse:
 def simulate_race(req: SimulateRequest) -> SimulateResponse:
     # Validate input first (422 before 503): a malformed request should always
     # surface as a client error even when the model isn't loaded.
-    if len(req.drivers) < 2:
-        raise HTTPException(status_code=422, detail="Need at least 2 drivers to simulate a race.")
     for d in req.drivers:
+        late = [lap for lap in d.pit_laps if lap >= req.total_laps]
+        if late:
+            raise HTTPException(
+                status_code=422,
+                detail=f"{d.code}: pit_laps {late} must be < total_laps ({req.total_laps}).",
+            )
         if len(d.compounds) != len(d.pit_laps) + 1:
             raise HTTPException(
                 status_code=422,
@@ -168,7 +200,7 @@ def simulate_race(req: SimulateRequest) -> SimulateResponse:
             grid=d.grid,
             base_pace_s=d.base_pace_s,
             pit_laps=d.pit_laps,
-            compounds=[c.upper() for c in d.compounds],
+            compounds=list(d.compounds),
             pit_loss_s=req.pit_loss_s,
         )
         for d in req.drivers
