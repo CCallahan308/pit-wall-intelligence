@@ -113,3 +113,12 @@ def test_load_requires_files(tmp_path) -> None:
 
     with pytest.raises(FileNotFoundError):
         load_race_laps(tmp_path)
+
+
+def test_pace_difference_is_attacker_minus_rival_on_clean_laps() -> None:
+    spec = {
+        "R": {"base": 90.0, "pos": lambda lap: 1, "pit_laps": [12]},
+        "A": {"base": 91.0, "pos": lambda lap: 2, "pit_laps": [10]},
+    }
+    att, _ = build_attempts(prepare_laps(_race(20, spec)))
+    assert att.iloc[0].pace_diff_s == pytest.approx(1.0)

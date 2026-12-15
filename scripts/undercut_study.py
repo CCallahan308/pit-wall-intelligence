@@ -43,8 +43,8 @@ SEED = 42
 N_BOOT = 2000
 GAP_BINS = [0.0, 1.5, 3.0, 5.0, np.inf]
 GAP_LABELS = ["0-1.5 s", "1.5-3 s", "3-5 s", ">5 s"]
-FEATURES_GAP = ["gap0_s"]
-FEATURES_FULL = ["gap0_s", "age_diff", "compound_step", "race_progress"]
+FEATURES_GAP = ["log_gap"]
+FEATURES_FULL = ["log_gap", "age_diff", "compound_step", "race_progress"]
 
 
 def race_id(df: pd.DataFrame) -> np.ndarray:
@@ -125,6 +125,37 @@ def audit_section(audit: pd.DataFrame, rng: np.random.Generator) -> dict:
             "rate": r4(sub["label"].mean()) if len(sub) else None,
         }
 
+    # same tag with "ahead" fixed at the lap BEFORE the stop (before pit-entry noise)
+    prev = d["n_ahead_stop_next4_prev"] > 0
+    d = d.assign(any_stop_prev=prev)
+    out["share_of_positives"]["car_ahead_stops_within_4_laps_ahead_defined_lap_before"] = ci(
+        cluster_bootstrap(d, share("any_stop_prev"), rng)
+    )
+    out["share_of_negatives_with_car_ahead_stopping"] = ci(
+        cluster_bootstrap(d, lambda x: float(x.loc[x["label"] == 0, "any_stop"].mean()), rng)
+    )
+    out["share_of_negatives_with_car_ahead_stopping_lap_before"] = ci(
+        cluster_bootstrap(d, lambda x: float(x.loc[x["label"] == 0, "any_stop_prev"].mean()), rng)
+    )
+    out["label_rate_no_car_ahead_stopping_lap_before"] = r4(d.loc[~prev, "label"].mean())
+    out["label_rate_car_ahead_stopping_lap_before"] = r4(d.loc[prev, "label"].mean())
+
+    # decision-time scores, no fitting at all: higher score = predicts label 1
+    def auc_pos(x: pd.DataFrame) -> float:
+        return float(roc_auc_score(x["label"], x["pos_before"]))
+
+    def auc_gap(x: pd.DataFrame) -> float:
+        z = x.dropna(subset=["gap_ahead_prev_s"])
+        z = z[z["gap_ahead_prev_s"] > 0]
+        return float(roc_auc_score(z["label"], -np.log(z["gap_ahead_prev_s"])))
+
+    out["auc_decision_time_scores_untrained"] = {
+        "grid_position_before_stop_further_back_scores_higher": ci(
+            cluster_bootstrap(d, auc_pos, rng)
+        ),
+        "minus_log_gap_to_car_ahead_non_leaders": ci(cluster_bootstrap(d, auc_gap, rng)),
+    }
+
     # a score that cannot be known at decision time
     def auc_future(x: pd.DataFrame) -> float:
         return float(roc_auc_score(x["label"], x["n_ahead_stop_next4"]))
@@ -150,6 +181,7 @@ def attempts_section(attempts: pd.DataFrame, ex: dict, rng: np.random.Generator)
         "funnel": ex,
         "n_attempts_total": len(attempts),
         "n_resolved": len(res),
+        "share_unanswered": r4(1 - len(res) / len(attempts)),
         "n_races_with_resolved": int(res.groupby(KEY).ngroups),
         "success_rate": ci(cluster_bootstrap(res, lambda x: float(x["success"].mean()), rng)),
         "median_gain_s": ci(cluster_bootstrap(res, lambda x: float(x["gain_s"].median()), rng)),
@@ -208,6 +240,50 @@ def attempts_section(attempts: pd.DataFrame, ex: dict, rng: np.random.Generator)
         return float(-m.intercept_[0] / b) if b < 0 else float("nan")
 
     out["gap_at_50pct_success_s"] = ci(cluster_bootstrap(res, gap50, rng))
+
+    # does recent pace difference explain success beyond the gap?
+    pr = res.dropna(subset=["pace_diff_s"]).assign(
+        log_gap=lambda x: np.log(x["gap0_s"]), pace=lambda x: x["pace_diff_s"].clip(-3, 3)
+    )
+
+    def coef(cols: list[str], k: int) -> Callable[[pd.DataFrame], float]:
+        def f(x: pd.DataFrame) -> float:
+            m = LogisticRegression(C=1e6, max_iter=2000).fit(x[cols], x["success"])
+            return float(m.coef_[0][k])
+
+        return f
+
+    out["pace_check"] = {
+        "n": len(pr),
+        "spearman_gap_vs_pace_diff": r4(pr["gap0_s"].corr(pr["pace_diff_s"], method="spearman")),
+        "log_gap_coef_gap_only": ci(cluster_bootstrap(pr, coef(["log_gap"], 0), rng)),
+        "log_gap_coef_with_pace": ci(cluster_bootstrap(pr, coef(["log_gap", "pace"], 0), rng)),
+        "pace_coef_per_s_per_lap": ci(cluster_bootstrap(pr, coef(["log_gap", "pace"], 1), rng)),
+    }
+
+    # selection: 56% of attempts are never answered, so success is only defined for the rest.
+    # Bounds score every unanswered attempt as a failure (lower) or a success (upper).
+    allatt = attempts.assign(
+        succ=attempts["success"].fillna(0), succ_hi=attempts["success"].fillna(1)
+    )
+    out["selection_bounds_by_gap_bin"] = {}
+    for lab in GAP_LABELS:
+        g = allatt[allatt["gap_bin"] == lab]
+        out["selection_bounds_by_gap_bin"][lab] = {
+            "lower_unanswered_as_failure": ci(
+                cluster_bootstrap(g, lambda x: float(x["succ"].mean()), rng)
+            ),
+            "upper_unanswered_as_success": ci(
+                cluster_bootstrap(g, lambda x: float(x["succ_hi"].mean()), rng)
+            ),
+        }
+    out["cumulative_success_by_gap_threshold"] = {}
+    for t in (1.0, 1.5, 2.0, 3.0, 5.0):
+        g = res[res["gap0_s"] <= t]
+        out["cumulative_success_by_gap_threshold"][str(t)] = {
+            "n": len(g),
+            "success_rate": ci(cluster_bootstrap(g, lambda x: float(x["success"].mean()), rng)),
+        }
     return out
 
 
@@ -237,6 +313,7 @@ def sensitivity_section(df: pd.DataFrame) -> dict:
 
 def add_features(res: pd.DataFrame) -> pd.DataFrame:
     d = res.copy()
+    d["log_gap"] = np.log(d["gap0_s"])
     d["age_diff"] = d["attacker_tyre_age"] - d["rival_tyre_age"]
     d["compound_step"] = d["compound_after"] - d["compound_before"]
     d["success"] = d["success"].astype(int)
@@ -385,23 +462,47 @@ def _style(ax: plt.Axes) -> None:
 
 def fig_label(sec: dict) -> None:
     sp = sec["share_of_positives"]
-    names = [
-        ("A car ahead stops in the next 4 laps", sp["car_ahead_stops_within_4_laps"]),
-        ("A car ahead retires", sp["car_ahead_retires"]),
-        ("Neutralisation in laps 3-5", sp["neutralisation_in_laps_3_to_5"]),
-        ("Any of the three", sp["any_of_the_three"]),
+    rows = [
+        (
+            "Car ahead = position on the in-lap",
+            sp["car_ahead_stops_within_4_laps"],
+            sec["share_of_negatives_with_car_ahead_stopping"],
+        ),
+        (
+            "Car ahead = position the lap before",
+            sp["car_ahead_stops_within_4_laps_ahead_defined_lap_before"],
+            sec["share_of_negatives_with_car_ahead_stopping_lap_before"],
+        ),
     ]
-    fig, ax = plt.subplots(figsize=(8, 3.6))
-    y = np.arange(len(names))[::-1]
-    for yi, (lab, v) in zip(y, names, strict=True):
-        ax.barh(yi, v["est"], color=BLUE if lab != "Any of the three" else ORANGE, height=0.55)
-        ax.plot([v["lo"], v["hi"]], [yi, yi], color=INK, lw=1.5)
-        ax.text(1.02, yi, f"{v['est']:.0%}", va="center", color=INK)
-    ax.set_yticks(y, [n for n, _ in names])
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(10, 3.8), gridspec_kw={"width_ratios": [1.4, 1]})
+    y = np.arange(len(rows))[::-1]
+    for yi, (_lab, pos, neg) in zip(y, rows, strict=True):
+        for off, v, col in [(0.17, pos, ORANGE), (-0.17, neg, GREY)]:
+            ax.barh(yi + off, v["est"], color=col, height=0.3)
+            ax.plot([v["lo"], v["hi"]], [yi + off, yi + off], color=INK, lw=1.3)
+            ax.text(1.02, yi + off, f"{v['est']:.0%}", va="center", color=INK, fontsize=9)
+    ax.set_yticks(y, [r[0] for r in rows])
     ax.set_xlim(0, 1.12)
-    ax.set_xlabel("Share of label-positive stops (bars: 95% CI, races resampled)")
-    ax.set_title("What the 'better position 5 laps later' label picks up", loc="left", color=INK)
+    ax.set_xlabel("Share of stops where a car ahead stops within 4 laps")
+    ax.set_title("Orange: label = 1.  Grey: label = 0", loc="left", color=INK, fontsize=10)
     _style(ax)
+    groups = sec["label_rate_by_cars_ahead_stopping"]
+    xs = list(groups)
+    bx.bar(xs, [groups[k]["rate"] for k in xs], color=BLUE, width=0.55)
+    for i, k in enumerate(xs):
+        bx.text(
+            i,
+            groups[k]["rate"] + 0.005,
+            f"{groups[k]['rate']:.0%}\n(n={groups[k]['n']})",
+            ha="center",
+            color=INK,
+            fontsize=9,
+        )
+    bx.set_ylim(0, 0.24)
+    bx.set_xlabel("Cars ahead that stop within 4 laps")
+    bx.set_ylabel("Label rate")
+    bx.set_title("Rate of 'better position 5 laps later'", loc="left", color=INK, fontsize=10)
+    _style(bx)
     fig.tight_layout()
     fig.savefig(FIG / "label_audit.png", dpi=150)
     plt.close(fig)
