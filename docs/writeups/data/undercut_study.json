@@ -1,0 +1,358 @@
+{
+  "generated_at_utc": "2026-12-15T05:36:50Z",
+  "generated_by": "scripts/undercut_study.py",
+  "seed": 42,
+  "n_bootstrap": 2000,
+  "data": {
+    "n_races": 68,
+    "races_by_year": {
+      "2021": 22,
+      "2023": 22,
+      "2024": 24
+    },
+    "source_by_year": {
+      "2021": "fastf1",
+      "2023": "openf1",
+      "2024": "openf1"
+    }
+  },
+  "label_audit": {
+    "n_stops": 1618,
+    "n_races": 67,
+    "base_rate": {
+      "est": 0.1156,
+      "lo": 0.0859,
+      "hi": 0.1472
+    },
+    "n_positives": 187,
+    "share_of_positives": {
+      "car_ahead_stops_within_4_laps": {
+        "est": 0.9733,
+        "lo": 0.943,
+        "hi": 0.9947
+      },
+      "car_ahead_retires": {
+        "est": 0.1711,
+        "lo": 0.1041,
+        "hi": 0.2525
+      },
+      "neutralisation_in_laps_3_to_5": {
+        "est": 0.1497,
+        "lo": 0.0538,
+        "hi": 0.2621
+      },
+      "any_of_the_three": {
+        "est": 0.9947,
+        "lo": 0.9831,
+        "hi": 1.0
+      }
+    },
+    "label_rate_by_cars_ahead_stopping": {
+      "0": {
+        "n": 428,
+        "rate": 0.0117
+      },
+      "1": {
+        "n": 324,
+        "rate": 0.0864
+      },
+      "2+": {
+        "n": 866,
+        "rate": 0.1778
+      }
+    },
+    "auc_of_future_count_of_cars_ahead_stopping": {
+      "est": 0.7571,
+      "lo": 0.7071,
+      "hi": 0.8044
+    }
+  },
+  "attempts": {
+    "funnel": {
+      "stops": 2558,
+      "no_rival_ahead": 292,
+      "rival_stopped_first": 774,
+      "neutralised": 236,
+      "no_valid_clock": 124,
+      "behind_on_road_mismatch": 2,
+      "unresolved_rival_never_stopped": 630
+    },
+    "n_attempts_total": 1130,
+    "n_resolved": 500,
+    "n_races_with_resolved": 58,
+    "success_rate": {
+      "est": 0.286,
+      "lo": 0.2376,
+      "hi": 0.3375
+    },
+    "median_gain_s": {
+      "est": 1.334,
+      "lo": 0.98,
+      "hi": 1.919
+    },
+    "by_source": {
+      "fastf1": {
+        "n": 143,
+        "success_rate": {
+          "est": 0.2308,
+          "lo": 0.1449,
+          "hi": 0.3224
+        }
+      },
+      "openf1": {
+        "n": 357,
+        "success_rate": {
+          "est": 0.3081,
+          "lo": 0.255,
+          "hi": 0.3631
+        }
+      }
+    },
+    "by_gap_bin": {
+      "0-1.5 s": {
+        "n_resolved": 112,
+        "n_attempts": 259,
+        "share_rival_never_answered": 0.5676,
+        "success_rate": {
+          "est": 0.6875,
+          "lo": 0.584,
+          "hi": 0.7938
+        }
+      },
+      "1.5-3 s": {
+        "n_resolved": 122,
+        "n_attempts": 259,
+        "share_rival_never_answered": 0.529,
+        "success_rate": {
+          "est": 0.3443,
+          "lo": 0.2446,
+          "hi": 0.4516
+        }
+      },
+      "3-5 s": {
+        "n_resolved": 97,
+        "n_attempts": 203,
+        "share_rival_never_answered": 0.5222,
+        "success_rate": {
+          "est": 0.1856,
+          "lo": 0.0938,
+          "hi": 0.2842
+        }
+      },
+      ">5 s": {
+        "n_resolved": 169,
+        "n_attempts": 409,
+        "share_rival_never_answered": 0.5868,
+        "success_rate": {
+          "est": 0.0355,
+          "lo": 0.0067,
+          "hi": 0.0683
+        }
+      }
+    },
+    "response_lag_counts": {
+      "1": 221,
+      "2": 83,
+      "3": 61,
+      "4": 56,
+      "5": 46,
+      "6": 33
+    },
+    "by_response_lag": {
+      "1": {
+        "n": 221,
+        "success_rate": {
+          "est": 0.2036,
+          "lo": 0.1372,
+          "hi": 0.2724
+        },
+        "median_gap0_s": 3.336
+      },
+      "2": {
+        "n": 83,
+        "success_rate": {
+          "est": 0.2289,
+          "lo": 0.1324,
+          "hi": 0.3333
+        },
+        "median_gap0_s": 3.538
+      },
+      "3+": {
+        "n": 196,
+        "success_rate": {
+          "est": 0.4031,
+          "lo": 0.3385,
+          "hi": 0.4721
+        },
+        "median_gap0_s": 3.139
+      }
+    },
+    "by_year": {
+      "2021": {
+        "n": 143,
+        "success_rate": {
+          "est": 0.2308,
+          "lo": 0.1379,
+          "hi": 0.3264
+        }
+      },
+      "2023": {
+        "n": 183,
+        "success_rate": {
+          "est": 0.3333,
+          "lo": 0.2696,
+          "hi": 0.3952
+        }
+      },
+      "2024": {
+        "n": 174,
+        "success_rate": {
+          "est": 0.2816,
+          "lo": 0.188,
+          "hi": 0.3732
+        }
+      }
+    },
+    "gap_at_50pct_success_s": {
+      "est": 1.6262,
+      "lo": 1.045,
+      "hi": 2.0815
+    }
+  },
+  "models": {
+    "n": 500,
+    "n_races": 58,
+    "models": {
+      "base_rate": {
+        "auc": {
+          "est": 0.5
+        },
+        "brier": 0.2057,
+        "brier_skill_vs_base_rate": {
+          "est": 0.0
+        }
+      },
+      "logistic_gap_only": {
+        "auc": {
+          "est": 0.8343,
+          "lo": 0.7921,
+          "hi": 0.8736
+        },
+        "brier": 0.1487,
+        "brier_skill_vs_base_rate": {
+          "est": 0.2774,
+          "lo": 0.2075,
+          "hi": 0.3378
+        }
+      },
+      "logistic_full": {
+        "auc": {
+          "est": 0.8243,
+          "lo": 0.7794,
+          "hi": 0.8669
+        },
+        "brier": 0.1519,
+        "brier_skill_vs_base_rate": {
+          "est": 0.2617,
+          "lo": 0.1858,
+          "hi": 0.3244
+        }
+      },
+      "lightgbm_full": {
+        "auc": {
+          "est": 0.8046,
+          "lo": 0.7592,
+          "hi": 0.8448
+        },
+        "brier": 0.1576,
+        "brier_skill_vs_base_rate": {
+          "est": 0.2338,
+          "lo": 0.1166,
+          "hi": 0.3321
+        }
+      }
+    },
+    "paired_vs_gap_only": {
+      "logistic_full": {
+        "delta_auc": {
+          "est": -0.01,
+          "lo": -0.0219,
+          "hi": 0.0016
+        }
+      },
+      "lightgbm_full": {
+        "delta_auc": {
+          "est": -0.0297,
+          "lo": -0.0529,
+          "hi": -0.0095
+        }
+      }
+    },
+    "gap_only_calibration": {
+      "slope": 1.1123,
+      "intercept": 0.0528,
+      "quintiles": [
+        {
+          "n": 100,
+          "mean_pred": 0.0105,
+          "observed": 0.02
+        },
+        {
+          "n": 100,
+          "mean_pred": 0.1171,
+          "observed": 0.12
+        },
+        {
+          "n": 100,
+          "mean_pred": 0.2883,
+          "observed": 0.19
+        },
+        {
+          "n": 100,
+          "mean_pred": 0.4404,
+          "observed": 0.41
+        },
+        {
+          "n": 100,
+          "mean_pred": 0.5751,
+          "observed": 0.69
+        }
+      ]
+    },
+    "cross_source_gap_only_auc": {
+      "train_fastf1_test_openf1": {
+        "n_train": 143,
+        "n_test": 357,
+        "auc": 0.8457
+      },
+      "train_openf1_test_fastf1": {
+        "n_train": 357,
+        "n_test": 143,
+        "auc": 0.8298
+      }
+    }
+  },
+  "sensitivity": {
+    "max_response_4_laps": {
+      "n_attempts": 1147,
+      "n_resolved": 421,
+      "share_resolved": 0.367,
+      "success_rate": 0.2589,
+      "gap_at_50pct_success_s": 1.3829
+    },
+    "max_response_6_laps": {
+      "n_attempts": 1130,
+      "n_resolved": 500,
+      "share_resolved": 0.4425,
+      "success_rate": 0.286,
+      "gap_at_50pct_success_s": 1.6262
+    },
+    "max_response_8_laps": {
+      "n_attempts": 1119,
+      "n_resolved": 553,
+      "share_resolved": 0.4942,
+      "success_rate": 0.2875,
+      "gap_at_50pct_success_s": 1.6782
+    }
+  }
+}
