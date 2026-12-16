@@ -246,7 +246,10 @@ def load_laps(settings: SnowflakeSettings, parquet_path: Path, replace: bool) ->
         ) as conn,
         conn.cursor() as cur,
     ):
-        cur.execute(f"create schema if not exists {settings.database}.{settings.raw_schema}")
+        # setup.sql creates RAW and hands it to the dbt role. The role has no
+        # CREATE SCHEMA on the database, so even "create schema if not exists"
+        # fails; just select the schema, which errors clearly if it is missing.
+        cur.execute(f"use schema {settings.database}.{settings.raw_schema}")
         cur.execute(create_table_sql(settings.table))
         existing = _scalar(cur, f"select count(*) from {settings.table}")
         if existing and not replace:
