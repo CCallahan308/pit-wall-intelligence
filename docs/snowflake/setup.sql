@@ -9,8 +9,15 @@ USE ROLE ACCOUNTADMIN;
 -- ------------------------------------------------------------------
 -- 1. Compute: the smallest warehouse, suspended after 60 s idle.
 --    STATEMENT_TIMEOUT stops any single runaway query after 10 minutes.
+--    WAREHOUSE_TYPE = STANDARD matters: newer accounts default to ADAPTIVE
+--    warehouses, which ignore WAREHOUSE_SIZE and AUTO_SUSPEND and leave the
+--    resource monitor below detached. If SHOW WAREHOUSES shows type ADAPTIVE,
+--    run: CREATE OR REPLACE WAREHOUSE PITWALL_WH WAREHOUSE_TYPE = STANDARD ...
+--    with the settings below plus RESOURCE_MONITOR = PITWALL_RM, then re-run
+--    the GRANT USAGE ON WAREHOUSE line in section 4.
 -- ------------------------------------------------------------------
 CREATE WAREHOUSE IF NOT EXISTS PITWALL_WH
+  WAREHOUSE_TYPE = STANDARD
   WAREHOUSE_SIZE = XSMALL
   AUTO_SUSPEND = 60
   AUTO_RESUME = TRUE
@@ -70,6 +77,13 @@ CREATE USER IF NOT EXISTS PITWALL_DBT
 
 GRANT ROLE PITWALL_DBT_ROLE TO USER PITWALL_DBT;
 
+-- Optional: read-only access to SNOWFLAKE.ACCOUNT_USAGE, so
+-- docs/snowflake/credits_used.sql can run as the dbt role instead of
+-- ACCOUNTADMIN. (SHOW RESOURCE MONITORS still needs ACCOUNTADMIN.)
+-- GRANT IMPORTED PRIVILEGES ON DATABASE SNOWFLAKE TO ROLE PITWALL_DBT_ROLE;
+
 -- Check: the fingerprint here should match the one in docs/snowflake/README.md step 2.
 DESC USER PITWALL_DBT;
 SHOW RESOURCE MONITORS LIKE 'PITWALL_RM';
+-- Check: type STANDARD, size X-Small, auto_suspend 60, resource_monitor PITWALL_RM.
+SHOW WAREHOUSES LIKE 'PITWALL_WH';

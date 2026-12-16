@@ -36,7 +36,17 @@ openssl rsa -pubin -in pitwall_rsa_key.pub -outform DER | openssl dgst -sha256 -
 
 Open `docs/snowflake/setup.sql` in a Snowsight worksheet. Paste the body of
 `pitwall_rsa_key.pub` (without the `BEGIN`/`END` lines) into `RSA_PUBLIC_KEY`,
-then run the whole script as `ACCOUNTADMIN`.
+then run the whole script as `ACCOUNTADMIN`. In Snowsight, select all and
+press Ctrl+Shift+Enter (Run All): Ctrl+Enter runs only the statement under the
+cursor.
+
+**Check the warehouse type.** Newer accounts create *adaptive* warehouses by
+default. An adaptive warehouse ignores `WAREHOUSE_SIZE` and `AUTO_SUSPEND` and
+leaves the resource monitor detached, so the cost guardrails below would not
+apply. `setup.sql` sets `WAREHOUSE_TYPE = STANDARD` for that reason. Confirm the
+last result of the script shows type `STANDARD`, size `X-Small`,
+`auto_suspend` 60 and `resource_monitor` `PITWALL_RM`. Run that check as
+`ACCOUNTADMIN`: other roles see `resource_monitor` as null.
 
 Cost guardrails it creates:
 
@@ -86,7 +96,8 @@ make dbt-snowflake             # dbt deps, source freshness, dbt build --target 
 ## 7. Record the cost
 
 Wait about 3 hours (Snowflake's usage views lag), then run
-`docs/snowflake/credits_used.sql` as `ACCOUNTADMIN`. Put the 7-day credit total
+`docs/snowflake/credits_used.sql` as `ACCOUNTADMIN` (or as the dbt role, if you
+ran the optional `IMPORTED PRIVILEGES` grant in `setup.sql`). Put the 7-day credit total
 and the date in the README's Snowflake section. Take screenshots of the query
 history and the dbt run before the trial ends.
 

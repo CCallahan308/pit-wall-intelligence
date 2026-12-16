@@ -269,7 +269,7 @@ make dbt-snowflake    # dbt deps, source freshness, dbt build --target snowflake
 
 **Data tests on both targets.** No duplicate lap per driver per race in `fact_lap`, one row per driver per in-lap in `fact_pit_stop`, and green-flag pit loss within 5–45 s. On Snowflake, `dbt source freshness` also checks the `RAW.LAPS` load time (warn after 7 days, error after 30).
 
-**Verification status.** Not yet run on Snowflake. After the first run, replace this line with: "Verified on a Snowflake trial account on <date>: full `dbt build` used <n> credits (from `docs/snowflake/credits_used.sql`)."
+**Verification status.** Verified on a Snowflake trial account (AWS us-east-2) on 2026-12-16: full `dbt build` (18 pass, 1 warn) plus the raw load used 0.0803 credits (0.0776 compute, 0.0027 cloud services), from docs/snowflake/credits_used.sql, read more than 3 hours after the build. That is the whole metered hour of the build on `PITWALL_WH`, so it also includes `dbt debug`, `dbt source freshness` and a few row-count checks. Row counts of `fact_lap`, `fact_stint` and `fact_pit_stop` match the DuckDB build exactly.
 
 A manual GitHub Actions workflow, `Snowflake dbt build` (`.github/workflows/snowflake.yml`), runs the same build from repository secrets.
 
