@@ -21,23 +21,23 @@ It is positioned as a **strategy quantification** tool — not a race-winner pre
 
 <!-- metrics:start (generated from docs/metrics.json; do not edit by hand) -->
 
-Source: `docs/metrics.json`, written by `scripts/train_and_validate.py` on 2026-12-17. Data: 67 races across seasons 2021, 2023, 2024: 73,645 lap rows, 3,042 stints, 1,929 pit stops of all types, 29 circuits.
+Source: `docs/metrics.json`, written by `scripts/train_and_validate.py` on 2026-12-18. Data: 68 races across seasons 2021, 2023, 2024: 74,072 lap rows, 3,048 stints, 1,937 pit stops of all types, 29 circuits.
 
 ### Undercut classifier — model comparison
 
-Group-aware split: `GroupShuffleSplit` on `(year, round_num)`, **49 train races, 17 test races, no race overlap.** Trained on **green-flag stops only** (1,395 stops, **base rate 9.5%** successful undercuts). SC/VSC stops are excluded because their dynamics are categorically different.
+Group-aware split: `GroupShuffleSplit` on `(year, round_num)`, **49 train races, 17 test races, no race overlap.** Trained on **green-flag stops only** (1,394 stops, **base rate 9.6%** successful undercuts). SC/VSC stops are excluded because their dynamics are categorically different.
 
 | Model | AUC | Brier | Log loss |
 |---|---|---|---|
-| constant (base rate) | 0.500 | 0.0738 | 0.281 |
-| threshold rule (tyre_age >= 5) | 0.473 | 0.2947 | 0.786 |
-| logistic regression (balanced) | **0.788** | 0.2296 | 0.654 |
-| LightGBM (isotonic calibrated) | 0.702 | **0.0727** | 0.271 |
-| 5-fold `GroupKFold` AUC (LightGBM), mean ± std | 0.666 ± 0.109 | — | — |
+| constant (base rate) | 0.500 | 0.0758 | 0.286 |
+| threshold rule (tyre_age >= 5) | 0.457 | 0.2964 | 0.792 |
+| logistic regression (balanced) | **0.805** | 0.2256 | 0.644 |
+| LightGBM (isotonic calibrated) | 0.763 | **0.0711** | 0.261 |
+| 5-fold `GroupKFold` AUC (LightGBM), mean ± std | 0.725 ± 0.060 | — | — |
 
 - Best ranker (highest test AUC): **logistic regression (balanced)**.
 - Best-calibrated probabilities (lowest Brier): **LightGBM (isotonic calibrated)**.
-- **threshold rule (tyre_age >= 5)** has AUC 0.473. An AUC under 0.5 means the model ranks stops worse than chance on this test split.
+- **threshold rule (tyre_age >= 5)** has AUC 0.457. An AUC under 0.5 means the model ranks stops worse than chance on this test split.
 
 <!-- metrics:end -->
 
@@ -59,8 +59,8 @@ Calibration plot and feature-importance plot are committed at `docs/model_cards/
 
 | Metric | Value | Notes |
 |---|---|---|
-| Within-circuit MAE | **1.13 s** | Random 20% stint holdout (12,370 test laps) |
-| LOCO MAE (median across 29 circuits) | **10.17 s** | IQR [7.40, 13.18] |
+| Within-circuit MAE | **1.19 s** | Random 20% stint holdout (12,754 test laps) |
+| LOCO MAE (median across 29 circuits) | **10.15 s** | IQR [7.40, 13.18] |
 | LOCO MAE, hardest circuits | Belgian Grand Prix 22.6 s, Styrian Grand Prix 21.2 s, Austrian Grand Prix 21.0 s | |
 | LOCO MAE, easiest circuits | Abu Dhabi Grand Prix 0.8 s, Qatar Grand Prix 3.5 s, Turkish Grand Prix 3.9 s | |
 
@@ -77,13 +77,13 @@ Median green-flag pit loss (`pit_loss_s`, stops where `pit_type == 'GREEN'`) acr
 | Circuit | Median | 95% CI | n stops |
 |---|---|---|---|
 | **Fastest pit lanes** | | | |
-| Australian Grand Prix | 16.18 s | [15.50, 17.12] | 33 |
+| Australian Grand Prix | 16.18 s | [15.39, 16.81] | 33 |
 | Canadian Grand Prix | 18.59 s | [18.22, 25.47] | 11 |
-| Belgian Grand Prix | 20.45 s | [20.04, 20.94] | 63 |
+| Belgian Grand Prix | 20.45 s | [19.98, 20.89] | 63 |
 | **Slowest pit lanes** | | | |
-| Qatar Grand Prix | 28.44 s | [27.87, 29.11] | 60 |
-| Emilia Romagna Grand Prix | 30.61 s | [29.80, 32.45] | 38 |
-| Singapore Grand Prix | 31.47 s | [30.64, 32.73] | 24 |
+| Qatar Grand Prix | 28.44 s | [27.96, 29.22] | 60 |
+| Emilia Romagna Grand Prix | 30.61 s | [29.78, 32.35] | 38 |
+| Singapore Grand Prix | 31.47 s | [30.64, 32.83] | 24 |
 
 <!-- metrics:pit-cost:end -->
 
@@ -97,10 +97,10 @@ Measure: `field_pit_loss_s`, the in-lap plus out-lap minus the field's median pa
 
 | pit_type | n stops | min | median | p90 | What it means |
 |---|---|---|---|---|---|
-| **GREEN** | 1,437 | -0.2 s | **22.6 s** | 28.7 s | Normal racing: full pit-loss penalty |
-| **SC** | 211 | -9.6 s | **19.3 s** | 38.4 s | Safety Car: the field runs slowly, so the stop costs less track time |
-| **VSC** | 83 | 4.1 s | **20.7 s** | 34.3 s | Virtual Safety Car: delta-time rule, saves less than a full SC |
-| **YELLOW** | 192 | -7.8 s | **23.4 s** | 33.6 s | Local yellow near the stop: little effect on stop cost |
+| **GREEN** | 1,436 | -0.2 s | **22.6 s** | 28.6 s | Normal racing: full pit-loss penalty |
+| **SC** | 215 | -9.6 s | **19.3 s** | 39.4 s | Safety Car: the field runs slowly, so the stop costs less track time |
+| **VSC** | 84 | 4.1 s | **20.9 s** | 35.0 s | Virtual Safety Car: delta-time rule, saves less than a full SC |
+| **YELLOW** | 196 | -7.8 s | **23.6 s** | 34.4 s | Local yellow near the stop: little effect on stop cost |
 | **RED** | 2 | 31.9 s | **33.8 s** | 35.2 s | Tyre change around a red flag: not a normal stop |
 
 <!-- metrics:pit-regimes:end -->
@@ -303,16 +303,16 @@ Two baselines. *Lap-1 order*: every classified finisher finishes where they were
 
 | Race | Drivers | Simulator MAE | Lap-1 order MAE | Pace order MAE | Overtake threshold |
 |---|---|---|---|---|---|
-| 2024 Monaco Grand Prix | 16 | **0.34** | 0.50 | 1.62 | 2.5 s |
-| 2024 Hungarian Grand Prix | 19 | **0.69** | 2.84 | 2.11 | 1.5 s |
-| 2024 Italian Grand Prix | 19 | **0.97** | 1.16 | 1.58 | 0.0 s |
-| **All 67 races (mean)** | | **1.40** | 2.38 | 1.65 | |
+| 2024 Monaco Grand Prix | 16 | 0.72 | **0.50** | 1.62 | 1.5 s |
+| 2024 Hungarian Grand Prix | 19 | **0.70** | 2.84 | 2.11 | 1.5 s |
+| 2024 Italian Grand Prix | 19 | **1.01** | 1.16 | 1.68 | 0.2 s |
+| **All 67 races (mean)** | | **1.40** | 2.36 | 1.67 | |
 
-Across all 67 races the simulator beats the lap-1 baseline in 61, loses in 6 and ties in 0. It beats the pace-order baseline in 47.
+Across all 67 races the simulator beats the lap-1 baseline in 60, loses in 7 and ties in 0. It beats the pace-order baseline in 48.
 
 <!-- metrics:simulator:end -->
 
-Earlier versions of the simulator lost to a grid-order baseline on 2 of the 3 retrospectives. The fixes: a track-position rule (a car must be clearly faster to pass), a Safety Car that actually bunches the field, a per-circuit overtaking threshold tuned on other races, scoring classified finishers only, and a green-only pit loss. Re-scoring the old simulator under the new evaluation shows most of the gap came from the evaluation and inputs: the old simulator also beats the lap-1 baseline there, and its average MAE is close to the new one (about 1.37 vs 1.40 positions, old at 25 simulations per race). The new model's gain is on low-overtaking circuits: Monaco 2024 goes from 1.30 to 0.34 positions.
+Earlier versions of the simulator lost to a grid-order baseline on 2 of the 3 retrospectives. The fixes: a track-position rule (a car must be clearly faster to pass), a Safety Car that actually bunches the field, a per-circuit overtaking threshold tuned on other races, scoring classified finishers only, and a green-only pit loss. Re-scoring the old simulator under the new evaluation shows most of the gap came from the evaluation and inputs: the old simulator also beats the lap-1 baseline there, and its average MAE is close to the new one (about 1.37 vs 1.40 positions, old at 25 simulations per race). The gain is not on Monaco: with the threshold tuned on the other races, the simulator still loses to the lap-1 order there (0.72 vs 0.50 positions), because the order barely changes after lap 1. It wins clearly where strategy moves cars, as at Hungary (0.70 vs 2.84).
 
 ## Sensitivity analysis
 

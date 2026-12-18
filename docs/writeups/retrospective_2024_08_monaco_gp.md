@@ -4,30 +4,30 @@
 
 - Total laps: **78**
 - Green-flag pit loss used (median at this circuit in other races): **21.09 s**
-- Overtaking threshold (tuned on other races, see below): **2.5 s/lap**
+- Overtaking threshold (tuned on other races, see below): **1.5 s/lap**
 - Classified finishers modelled: **16**
-- **Simulator MAE: 0.34 positions. Lap-1-order baseline MAE: 0.50. Pace-order baseline MAE: 1.62.**
+- **Simulator MAE: 0.72 positions. Lap-1-order baseline MAE: 0.50. Pace-order baseline MAE: 1.62.**
 
 ## Simulator vs actual (classified finishers, re-ranked)
 
 | Actual | Driver | Lap-1 order | Predicted (mean) | Abs. error | Baseline error | Pits |
 |---|---|---|---|---|---|---|
-| 1 | Charles Leclerc | 1 | 1.00 | 0.00 | 0 | 0 |
-| 2 | Oscar Piastri | 2 | 2.00 | 0.00 | 0 | 0 |
-| 3 | Carlos Sainz | 3 | 3.00 | 0.00 | 0 | 0 |
-| 4 | Lando Norris | 4 | 4.00 | 0.00 | 0 | 0 |
-| 5 | George Russell | 5 | 5.00 | 0.00 | 0 | 0 |
-| 6 | Max Verstappen | 6 | 6.66 | 0.66 | 0 | 1 |
-| 7 | Lewis Hamilton | 7 | 6.36 | 0.64 | 0 | 1 |
-| 8 | Yuki Tsunoda | 8 | 8.00 | 0.00 | 0 | 0 |
-| 9 | Alexander Albon | 9 | 8.99 | 0.01 | 0 | 0 |
-| 10 | Pierre Gasly | 10 | 9.99 | 0.01 | 0 | 0 |
-| 11 | Fernando Alonso | 13 | 11.65 | 0.65 | 2 | 0 |
-| 12 | Daniel Ricciardo | 12 | 11.43 | 0.57 | 0 | 0 |
-| 13 | Valtteri Bottas | 15 | 14.40 | 1.40 | 2 | 1 |
-| 14 | Lance Stroll | 11 | 13.19 | 0.81 | 3 | 2 |
-| 15 | Logan Sargeant | 14 | 14.39 | 0.61 | 1 | 1 |
-| 16 | Zhou Guanyu | 16 | 15.94 | 0.06 | 0 | 1 |
+| 1 | Charles Leclerc | 1 | 1.01 | 0.01 | 0 | 0 |
+| 2 | Oscar Piastri | 2 | 2.02 | 0.02 | 0 | 0 |
+| 3 | Carlos Sainz | 3 | 3.05 | 0.05 | 0 | 0 |
+| 4 | Lando Norris | 4 | 4.10 | 0.10 | 0 | 0 |
+| 5 | George Russell | 5 | 5.55 | 0.55 | 0 | 0 |
+| 6 | Max Verstappen | 6 | 6.31 | 0.31 | 0 | 1 |
+| 7 | Lewis Hamilton | 7 | 5.96 | 1.04 | 0 | 1 |
+| 8 | Yuki Tsunoda | 8 | 8.05 | 0.05 | 0 | 0 |
+| 9 | Alexander Albon | 9 | 9.08 | 0.08 | 0 | 0 |
+| 10 | Pierre Gasly | 10 | 10.10 | 0.10 | 0 | 0 |
+| 11 | Fernando Alonso | 13 | 12.44 | 1.44 | 2 | 0 |
+| 12 | Daniel Ricciardo | 12 | 13.01 | 1.01 | 0 | 0 |
+| 13 | Valtteri Bottas | 15 | 15.05 | 2.05 | 2 | 1 |
+| 14 | Lance Stroll | 11 | 11.09 | 2.91 | 3 | 2 |
+| 15 | Logan Sargeant | 14 | 13.31 | 1.69 | 1 | 1 |
+| 16 | Zhou Guanyu | 16 | 15.87 | 0.13 | 0 | 1 |
 
 ## Undercut classifier on the actual green-flag stops
 
@@ -35,11 +35,11 @@ Calibrated LightGBM probability of gaining a position within 5 laps. `Label=1` m
 
 | Driver | Pit lap | Predicted P(gain) | Actual label |
 |---|---|---|---|
-| Valtteri Bottas | 14 | 0.122 | no |
-| Lance Stroll | 41 | 0.109 | no |
-| Lance Stroll | 47 | 0.109 | no |
-| Logan Sargeant | 56 | 0.084 | no |
-| Zhou Guanyu | 69 | 0.091 | no |
+| Valtteri Bottas | 14 | 0.143 | no |
+| Lance Stroll | 41 | 0.103 | no |
+| Lance Stroll | 47 | 0.074 | no |
+| Logan Sargeant | 56 | 0.124 | no |
+| Zhou Guanyu | 69 | 0.136 | no |
 
 ## How to read this
 

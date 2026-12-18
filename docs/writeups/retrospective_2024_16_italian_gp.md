@@ -4,33 +4,33 @@
 
 - Total laps: **53**
 - Green-flag pit loss used (median at this circuit in other races): **26.62 s**
-- Overtaking threshold (tuned on other races, see below): **0.0 s/lap**
+- Overtaking threshold (tuned on other races, see below): **0.2 s/lap**
 - Classified finishers modelled: **19**
-- **Simulator MAE: 0.97 positions. Lap-1-order baseline MAE: 1.16. Pace-order baseline MAE: 1.58.**
+- **Simulator MAE: 1.01 positions. Lap-1-order baseline MAE: 1.16. Pace-order baseline MAE: 1.68.**
 
 ## Simulator vs actual (classified finishers, re-ranked)
 
 | Actual | Driver | Lap-1 order | Predicted (mean) | Abs. error | Baseline error | Pits |
 |---|---|---|---|---|---|---|
-| 1 | Charles Leclerc | 2 | 1.84 | 0.84 | 1 | 1 |
-| 2 | Oscar Piastri | 1 | 2.31 | 0.31 | 1 | 2 |
-| 3 | Lando Norris | 3 | 2.67 | 0.33 | 0 | 2 |
-| 4 | Carlos Sainz | 4 | 4.21 | 0.21 | 0 | 1 |
-| 5 | Lewis Hamilton | 5 | 4.90 | 0.10 | 0 | 2 |
-| 6 | Max Verstappen | 6 | 6.42 | 0.42 | 0 | 2 |
-| 7 | George Russell | 7 | 6.26 | 0.74 | 0 | 2 |
-| 8 | Sergio Perez | 8 | 8.36 | 0.36 | 0 | 2 |
-| 9 | Alexander Albon | 9 | 11.24 | 2.24 | 0 | 1 |
-| 10 | Kevin Magnussen | 12 | 9.01 | 0.99 | 2 | 1 |
-| 11 | Fernando Alonso | 10 | 11.78 | 0.78 | 1 | 2 |
-| 12 | Franco Colapinto | 17 | 13.00 | 1.00 | 5 | 1 |
-| 13 | Daniel Ricciardo | 11 | 10.98 | 2.02 | 2 | 1 |
-| 14 | Esteban Ocon | 14 | 15.46 | 1.46 | 0 | 1 |
-| 15 | Pierre Gasly | 13 | 15.38 | 0.38 | 2 | 2 |
-| 16 | Valtteri Bottas | 18 | 17.15 | 1.15 | 2 | 1 |
-| 17 | Nico Hulkenberg | 15 | 12.82 | 4.18 | 2 | 2 |
-| 18 | Zhou Guanyu | 19 | 18.07 | 0.07 | 1 | 1 |
-| 19 | Lance Stroll | 16 | 18.14 | 0.86 | 3 | 3 |
+| 1 | Charles Leclerc | 2 | 1.92 | 0.92 | 1 | 1 |
+| 2 | Oscar Piastri | 1 | 2.15 | 0.15 | 1 | 2 |
+| 3 | Lando Norris | 3 | 2.72 | 0.28 | 0 | 2 |
+| 4 | Carlos Sainz | 4 | 4.25 | 0.25 | 0 | 1 |
+| 5 | Lewis Hamilton | 5 | 4.87 | 0.13 | 0 | 2 |
+| 6 | Max Verstappen | 6 | 6.68 | 0.68 | 0 | 2 |
+| 7 | George Russell | 7 | 6.00 | 1.00 | 0 | 2 |
+| 8 | Sergio Perez | 8 | 8.43 | 0.43 | 0 | 2 |
+| 9 | Alexander Albon | 9 | 11.40 | 2.40 | 0 | 1 |
+| 10 | Kevin Magnussen | 12 | 9.00 | 1.00 | 2 | 1 |
+| 11 | Fernando Alonso | 10 | 11.77 | 0.77 | 1 | 2 |
+| 12 | Franco Colapinto | 17 | 13.10 | 1.10 | 5 | 1 |
+| 13 | Daniel Ricciardo | 11 | 10.86 | 2.14 | 2 | 1 |
+| 14 | Esteban Ocon | 14 | 15.58 | 1.58 | 0 | 1 |
+| 15 | Pierre Gasly | 13 | 15.15 | 0.15 | 2 | 2 |
+| 16 | Valtteri Bottas | 18 | 17.21 | 1.21 | 2 | 1 |
+| 17 | Nico Hulkenberg | 15 | 12.77 | 4.23 | 2 | 2 |
+| 18 | Zhou Guanyu | 19 | 17.91 | 0.09 | 1 | 1 |
+| 19 | Lance Stroll | 16 | 18.25 | 0.75 | 3 | 3 |
 
 ## Undercut classifier on the actual green-flag stops
 
@@ -38,14 +38,14 @@ Calibrated LightGBM probability of gaining a position within 5 laps. `Label=1` m
 
 | Driver | Pit lap | Predicted P(gain) | Actual label |
 |---|---|---|---|
-| Nico Hulkenberg | 5 | 0.122 | no |
-| Pierre Gasly | 10 | 0.508 | yes |
-| Daniel Ricciardo | 11 | 0.079 | no |
-| George Russell | 11 | 0.083 | no |
+| Nico Hulkenberg | 5 | 0.124 | no |
+| Pierre Gasly | 10 | 0.316 | yes |
+| Daniel Ricciardo | 11 | 0.083 | no |
+| George Russell | 11 | 0.109 | no |
 | Fernando Alonso | 12 | 0.054 | no |
-| Kevin Magnussen | 14 | 0.091 | no |
-| Lando Norris | 14 | 0.084 | no |
-| Lewis Hamilton | 15 | 0.084 | no |
+| Kevin Magnussen | 14 | 0.133 | no |
+| Lando Norris | 14 | 0.099 | no |
+| Zhou Guanyu | 15 | 0.048 | no |
 
 ## How to read this
 

@@ -3,33 +3,33 @@
 > Piastri led from lap 1, Norris moved ahead through the final round of stops, and McLaren team orders gave the win back to Piastri.
 
 - Total laps: **70**
-- Green-flag pit loss used (median at this circuit in other races): **22.38 s**
+- Green-flag pit loss used (median at this circuit in other races): **22.37 s**
 - Overtaking threshold (tuned on other races, see below): **1.5 s/lap**
 - Classified finishers modelled: **19**
-- **Simulator MAE: 0.69 positions. Lap-1-order baseline MAE: 2.84. Pace-order baseline MAE: 2.11.**
+- **Simulator MAE: 0.70 positions. Lap-1-order baseline MAE: 2.84. Pace-order baseline MAE: 2.11.**
 
 ## Simulator vs actual (classified finishers, re-ranked)
 
 | Actual | Driver | Lap-1 order | Predicted (mean) | Abs. error | Baseline error | Pits |
 |---|---|---|---|---|---|---|
-| 1 | Oscar Piastri | 1 | 1.53 | 0.53 | 0 | 2 |
-| 2 | Lando Norris | 3 | 2.04 | 0.04 | 1 | 2 |
-| 3 | Lewis Hamilton | 4 | 3.46 | 0.46 | 1 | 2 |
-| 4 | Charles Leclerc | 5 | 5.21 | 1.21 | 1 | 2 |
-| 5 | Max Verstappen | 2 | 4.68 | 0.32 | 3 | 2 |
-| 6 | Carlos Sainz | 7 | 5.05 | 0.95 | 1 | 2 |
-| 7 | Sergio Perez | 17 | 6.50 | 0.50 | 10 | 2 |
-| 8 | George Russell | 16 | 7.66 | 0.34 | 8 | 2 |
-| 9 | Yuki Tsunoda | 12 | 9.19 | 0.19 | 3 | 1 |
+| 1 | Oscar Piastri | 1 | 1.55 | 0.55 | 0 | 2 |
+| 2 | Lando Norris | 3 | 2.02 | 0.02 | 1 | 2 |
+| 3 | Lewis Hamilton | 4 | 3.42 | 0.42 | 1 | 2 |
+| 4 | Charles Leclerc | 5 | 5.19 | 1.19 | 1 | 2 |
+| 5 | Max Verstappen | 2 | 4.71 | 0.29 | 3 | 2 |
+| 6 | Carlos Sainz | 7 | 5.02 | 0.98 | 1 | 2 |
+| 7 | Sergio Perez | 17 | 6.53 | 0.47 | 10 | 2 |
+| 8 | George Russell | 16 | 7.68 | 0.32 | 8 | 2 |
+| 9 | Yuki Tsunoda | 12 | 9.21 | 0.21 | 3 | 1 |
 | 10 | Lance Stroll | 8 | 11.35 | 1.35 | 2 | 2 |
-| 11 | Fernando Alonso | 6 | 10.57 | 0.43 | 5 | 2 |
-| 12 | Daniel Ricciardo | 11 | 12.31 | 0.31 | 1 | 2 |
-| 13 | Nico Hulkenberg | 14 | 12.72 | 0.28 | 1 | 2 |
+| 11 | Fernando Alonso | 6 | 10.59 | 0.41 | 5 | 2 |
+| 12 | Daniel Ricciardo | 11 | 12.37 | 0.37 | 1 | 2 |
+| 13 | Nico Hulkenberg | 14 | 12.66 | 0.34 | 1 | 2 |
 | 14 | Alexander Albon | 9 | 13.37 | 0.63 | 5 | 2 |
-| 15 | Kevin Magnussen | 10 | 14.94 | 0.06 | 5 | 2 |
-| 16 | Valtteri Bottas | 13 | 17.21 | 1.21 | 3 | 2 |
-| 17 | Logan Sargeant | 18 | 18.27 | 1.27 | 1 | 3 |
-| 18 | Esteban Ocon | 15 | 16.86 | 1.14 | 3 | 3 |
+| 15 | Kevin Magnussen | 10 | 14.90 | 0.10 | 5 | 2 |
+| 16 | Valtteri Bottas | 13 | 17.20 | 1.20 | 3 | 2 |
+| 17 | Logan Sargeant | 18 | 18.28 | 1.28 | 1 | 3 |
+| 18 | Esteban Ocon | 15 | 16.84 | 1.16 | 3 | 3 |
 | 19 | Zhou Guanyu | 19 | 17.09 | 1.91 | 0 | 2 |
 
 ## Undercut classifier on the actual green-flag stops
@@ -38,14 +38,14 @@ Calibrated LightGBM probability of gaining a position within 5 laps. `Label=1` m
 
 | Driver | Pit lap | Predicted P(gain) | Actual label |
 |---|---|---|---|
-| Nico Hulkenberg | 2 | 0.071 | no |
-| Alexander Albon | 6 | 0.102 | no |
-| Kevin Magnussen | 6 | 0.120 | no |
-| Esteban Ocon | 6 | 0.102 | no |
-| Daniel Ricciardo | 7 | 0.102 | no |
-| Zhou Guanyu | 7 | 0.104 | no |
-| Fernando Alonso | 7 | 0.107 | no |
-| Logan Sargeant | 8 | 0.122 | no |
+| Nico Hulkenberg | 2 | 0.094 | no |
+| Kevin Magnussen | 6 | 0.133 | no |
+| Alexander Albon | 6 | 0.124 | no |
+| Esteban Ocon | 6 | 0.094 | no |
+| Fernando Alonso | 7 | 0.103 | no |
+| Zhou Guanyu | 7 | 0.124 | no |
+| Daniel Ricciardo | 7 | 0.119 | no |
+| Logan Sargeant | 8 | 0.124 | no |
 
 ## How to read this
 

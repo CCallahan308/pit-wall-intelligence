@@ -57,8 +57,9 @@ other Monaco races, never on this one) and a pit loss of {{num:simulator/pit_los
 simulator's mean absolute error over the {{int:n_classified}} classified finishers was
 {{num:simulator/sim_mae:2}} positions. Keeping the post-lap-1 order scores
 {{num:simulator/baseline_mae:2}}; sorting by race pace scores {{num:simulator/pace_rank_mae:2}}.
-Monaco is the race where track position matters most, and the track-position rule is why the
-simulator now matches the near-procession.
+Monaco is the race where track position matters most, and the post-lap-1 order is already close to
+the finish, so the simulator does not beat that baseline here. Its overall gain comes from races
+where strategy actually reshuffles the order.
 
 ## Takeaways
 

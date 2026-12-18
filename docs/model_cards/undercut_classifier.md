@@ -11,23 +11,23 @@ Given the current race state at lap N, estimate the probability that pitting now
 
 <!-- metrics:start (generated from docs/metrics.json; do not edit by hand) -->
 
-Source: `docs/metrics.json`, written by `scripts/train_and_validate.py` on 2026-12-17. Data: 67 races across seasons 2021, 2023, 2024: 73,645 lap rows, 3,042 stints, 1,929 pit stops of all types, 29 circuits.
+Source: `docs/metrics.json`, written by `scripts/train_and_validate.py` on 2026-12-18. Data: 68 races across seasons 2021, 2023, 2024: 74,072 lap rows, 3,048 stints, 1,937 pit stops of all types, 29 circuits.
 
 ### Undercut classifier — model comparison
 
-Group-aware split: `GroupShuffleSplit` on `(year, round_num)`, **49 train races, 17 test races, no race overlap.** Trained on **green-flag stops only** (1,395 stops, **base rate 9.5%** successful undercuts). SC/VSC stops are excluded because their dynamics are categorically different.
+Group-aware split: `GroupShuffleSplit` on `(year, round_num)`, **49 train races, 17 test races, no race overlap.** Trained on **green-flag stops only** (1,394 stops, **base rate 9.6%** successful undercuts). SC/VSC stops are excluded because their dynamics are categorically different.
 
 | Model | AUC | Brier | Log loss |
 |---|---|---|---|
-| constant (base rate) | 0.500 | 0.0738 | 0.281 |
-| threshold rule (tyre_age >= 5) | 0.473 | 0.2947 | 0.786 |
-| logistic regression (balanced) | **0.788** | 0.2296 | 0.654 |
-| LightGBM (isotonic calibrated) | 0.702 | **0.0727** | 0.271 |
-| 5-fold `GroupKFold` AUC (LightGBM), mean ± std | 0.666 ± 0.109 | — | — |
+| constant (base rate) | 0.500 | 0.0758 | 0.286 |
+| threshold rule (tyre_age >= 5) | 0.457 | 0.2964 | 0.792 |
+| logistic regression (balanced) | **0.805** | 0.2256 | 0.644 |
+| LightGBM (isotonic calibrated) | 0.763 | **0.0711** | 0.261 |
+| 5-fold `GroupKFold` AUC (LightGBM), mean ± std | 0.725 ± 0.060 | — | — |
 
 - Best ranker (highest test AUC): **logistic regression (balanced)**.
 - Best-calibrated probabilities (lowest Brier): **LightGBM (isotonic calibrated)**.
-- **threshold rule (tyre_age >= 5)** has AUC 0.473. An AUC under 0.5 means the model ranks stops worse than chance on this test split.
+- **threshold rule (tyre_age >= 5)** has AUC 0.457. An AUC under 0.5 means the model ranks stops worse than chance on this test split.
 
 <!-- metrics:end -->
 

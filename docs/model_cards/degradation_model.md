@@ -24,8 +24,8 @@ Seasons 2021 (FastF1 mirror), 2023 and 2024 (OpenF1); counts are in the README's
 
 | Metric | Value | Notes |
 |---|---|---|
-| Within-circuit MAE | **1.13 s** | Random 20% stint holdout (12,370 test laps) |
-| LOCO MAE (median across 29 circuits) | **10.17 s** | IQR [7.40, 13.18] |
+| Within-circuit MAE | **1.19 s** | Random 20% stint holdout (12,754 test laps) |
+| LOCO MAE (median across 29 circuits) | **10.15 s** | IQR [7.40, 13.18] |
 | LOCO MAE, hardest circuits | Belgian Grand Prix 22.6 s, Styrian Grand Prix 21.2 s, Austrian Grand Prix 21.0 s | |
 | LOCO MAE, easiest circuits | Abu Dhabi Grand Prix 0.8 s, Qatar Grand Prix 3.5 s, Turkish Grand Prix 3.9 s | |
 

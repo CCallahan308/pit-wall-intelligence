@@ -57,8 +57,8 @@ Bootstrap 95% confidence intervals are computed by resampling stints with replac
 
 | Metric | Value | Notes |
 |---|---|---|
-| Within-circuit MAE | **1.13 s** | Random 20% stint holdout (12,370 test laps) |
-| LOCO MAE (median across 29 circuits) | **10.17 s** | IQR [7.40, 13.18] |
+| Within-circuit MAE | **1.19 s** | Random 20% stint holdout (12,754 test laps) |
+| LOCO MAE (median across 29 circuits) | **10.15 s** | IQR [7.40, 13.18] |
 | LOCO MAE, hardest circuits | Belgian Grand Prix 22.6 s, Styrian Grand Prix 21.2 s, Austrian Grand Prix 21.0 s | |
 | LOCO MAE, easiest circuits | Abu Dhabi Grand Prix 0.8 s, Qatar Grand Prix 3.5 s, Turkish Grand Prix 3.9 s | |
 
@@ -83,13 +83,13 @@ Median green-flag pit loss (`pit_loss_s`, stops where `pit_type == 'GREEN'`) acr
 | Circuit | Median | 95% CI | n stops |
 |---|---|---|---|
 | **Fastest pit lanes** | | | |
-| Australian Grand Prix | 16.18 s | [15.50, 17.12] | 33 |
+| Australian Grand Prix | 16.18 s | [15.39, 16.81] | 33 |
 | Canadian Grand Prix | 18.59 s | [18.22, 25.47] | 11 |
-| Belgian Grand Prix | 20.45 s | [20.04, 20.94] | 63 |
+| Belgian Grand Prix | 20.45 s | [19.98, 20.89] | 63 |
 | **Slowest pit lanes** | | | |
-| Qatar Grand Prix | 28.44 s | [27.87, 29.11] | 60 |
-| Emilia Romagna Grand Prix | 30.61 s | [29.80, 32.45] | 38 |
-| Singapore Grand Prix | 31.47 s | [30.64, 32.73] | 24 |
+| Qatar Grand Prix | 28.44 s | [27.96, 29.22] | 60 |
+| Emilia Romagna Grand Prix | 30.61 s | [29.78, 32.35] | 38 |
+| Singapore Grand Prix | 31.47 s | [30.64, 32.83] | 24 |
 
 <!-- metrics:pit-cost:end -->
 
@@ -162,10 +162,10 @@ Measure: `field_pit_loss_s`, the in-lap plus out-lap minus the field's median pa
 
 | pit_type | n stops | min | median | p90 | What it means |
 |---|---|---|---|---|---|
-| **GREEN** | 1,437 | -0.2 s | **22.6 s** | 28.7 s | Normal racing: full pit-loss penalty |
-| **SC** | 211 | -9.6 s | **19.3 s** | 38.4 s | Safety Car: the field runs slowly, so the stop costs less track time |
-| **VSC** | 83 | 4.1 s | **20.7 s** | 34.3 s | Virtual Safety Car: delta-time rule, saves less than a full SC |
-| **YELLOW** | 192 | -7.8 s | **23.4 s** | 33.6 s | Local yellow near the stop: little effect on stop cost |
+| **GREEN** | 1,436 | -0.2 s | **22.6 s** | 28.6 s | Normal racing: full pit-loss penalty |
+| **SC** | 215 | -9.6 s | **19.3 s** | 39.4 s | Safety Car: the field runs slowly, so the stop costs less track time |
+| **VSC** | 84 | 4.1 s | **20.9 s** | 35.0 s | Virtual Safety Car: delta-time rule, saves less than a full SC |
+| **YELLOW** | 196 | -7.8 s | **23.6 s** | 34.4 s | Local yellow near the stop: little effect on stop cost |
 | **RED** | 2 | 31.9 s | **33.8 s** | 35.2 s | Tyre change around a red flag: not a normal stop |
 
 <!-- metrics:pit-regimes:end -->
