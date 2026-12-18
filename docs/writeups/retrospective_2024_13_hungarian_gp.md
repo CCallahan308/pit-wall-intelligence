@@ -1,48 +1,56 @@
 # Hungarian Grand Prix 2024 - retrospective
 
-> McLaren had a 1-2 in their hands. Norris led after a fast Piastri stop, team orders eventually flipped them so Piastri took the win.
+> Piastri led from lap 1, Norris moved ahead through the final round of stops, and McLaren team orders gave the win back to Piastri.
 
 - Total laps: **70**
-- Median pit loss this circuit: **22.32s**
-- Drivers modelled: **20**
-- **Simulator MAE vs actual finishing position: 0.99 positions**
+- Green-flag pit loss used (median at this circuit in other races): **22.37 s**
+- Overtaking threshold (tuned on other races, see below): **1.5 s/lap**
+- Classified finishers modelled: **19**
+- **Simulator MAE: 0.70 positions. Lap-1-order baseline MAE: 2.84. Pace-order baseline MAE: 2.11.**
 
-## Simulator vs actual (top 10 finishers)
+## Simulator vs actual (classified finishers, re-ranked)
 
-| Pos | Driver | Grid | Predicted | Actual | Abs. error | P(win) | P(podium) | Pits |
-|---|---|---|---|---|---|---|---|---|
-| 1 | Oscar Piastri | 1 | 1.98 | 1 | 0.98 | 0.02 | 1.00 | 2 |
-| 2 | Lando Norris | 3 | 1.02 | 2 | 0.98 | 0.98 | 1.00 | 2 |
-| 3 | Lewis Hamilton | 4 | 5.08 | 3 | 2.08 | 0.00 | 0.00 | 2 |
-| 4 | Charles Leclerc | 5 | 3.00 | 4 | 1.00 | 0.00 | 1.00 | 2 |
-| 5 | Max Verstappen | 2 | 5.60 | 5 | 0.60 | 0.00 | 0.00 | 2 |
-| 6 | Carlos Sainz | 7 | 4.32 | 6 | 1.68 | 0.00 | 0.00 | 2 |
-| 7 | Sergio Perez | 18 | 7.00 | 7 | 0.00 | 0.00 | 0.00 | 2 |
-| 8 | George Russell | 15 | 8.00 | 8 | 0.00 | 0.00 | 0.00 | 2 |
-| 9 | Yuki Tsunoda | 12 | 11.00 | 9 | 2.00 | 0.00 | 0.00 | 1 |
-| 10 | Lance Stroll | 8 | 9.45 | 10 | 0.55 | 0.00 | 0.00 | 2 |
+| Actual | Driver | Lap-1 order | Predicted (mean) | Abs. error | Baseline error | Pits |
+|---|---|---|---|---|---|---|
+| 1 | Oscar Piastri | 1 | 1.55 | 0.55 | 0 | 2 |
+| 2 | Lando Norris | 3 | 2.02 | 0.02 | 1 | 2 |
+| 3 | Lewis Hamilton | 4 | 3.42 | 0.42 | 1 | 2 |
+| 4 | Charles Leclerc | 5 | 5.19 | 1.19 | 1 | 2 |
+| 5 | Max Verstappen | 2 | 4.71 | 0.29 | 3 | 2 |
+| 6 | Carlos Sainz | 7 | 5.02 | 0.98 | 1 | 2 |
+| 7 | Sergio Perez | 17 | 6.53 | 0.47 | 10 | 2 |
+| 8 | George Russell | 16 | 7.68 | 0.32 | 8 | 2 |
+| 9 | Yuki Tsunoda | 12 | 9.21 | 0.21 | 3 | 1 |
+| 10 | Lance Stroll | 8 | 11.35 | 1.35 | 2 | 2 |
+| 11 | Fernando Alonso | 6 | 10.59 | 0.41 | 5 | 2 |
+| 12 | Daniel Ricciardo | 11 | 12.37 | 0.37 | 1 | 2 |
+| 13 | Nico Hulkenberg | 14 | 12.66 | 0.34 | 1 | 2 |
+| 14 | Alexander Albon | 9 | 13.37 | 0.63 | 5 | 2 |
+| 15 | Kevin Magnussen | 10 | 14.90 | 0.10 | 5 | 2 |
+| 16 | Valtteri Bottas | 13 | 17.20 | 1.20 | 3 | 2 |
+| 17 | Logan Sargeant | 18 | 18.28 | 1.28 | 1 | 3 |
+| 18 | Esteban Ocon | 15 | 16.84 | 1.16 | 3 | 3 |
+| 19 | Zhou Guanyu | 19 | 17.09 | 1.91 | 0 | 2 |
 
-## Undercut classifier on the actual stops
+## Undercut classifier on the actual green-flag stops
 
-For each historical pit stop, the calibrated LightGBM predicts the probability of gaining net positions within 5 laps. `Label=1` means it actually did.
+Calibrated LightGBM probability of gaining a position within 5 laps. `Label=1` means the stop did.
 
 | Driver | Pit lap | Predicted P(gain) | Actual label |
 |---|---|---|---|
-| Valtteri Bottas | 16 | 0.033 | no |
-| Valtteri Bottas | 45 | 0.130 | no |
-| Fernando Alonso | 7 | 0.085 | no |
-| Fernando Alonso | 37 | 0.013 | no |
-| George Russell | 33 | 0.041 | no |
-| George Russell | 53 | 0.042 | no |
-| Max Verstappen | 21 | 0.023 | no |
-| Max Verstappen | 49 | 0.011 | no |
+| Nico Hulkenberg | 2 | 0.094 | no |
+| Kevin Magnussen | 6 | 0.133 | no |
+| Alexander Albon | 6 | 0.124 | no |
+| Esteban Ocon | 6 | 0.094 | no |
+| Fernando Alonso | 7 | 0.103 | no |
+| Zhou Guanyu | 7 | 0.124 | no |
+| Daniel Ricciardo | 7 | 0.119 | no |
+| Logan Sargeant | 8 | 0.124 | no |
 
-## Interpretation
+## How to read this
 
-Read the table with two questions in mind:
-1. *Did the simulator's expected finish track reality?* The MAE is the headline number.
-2. *Did the classifier rank actual undercuts correctly?* Compare predicted probabilities for stops that gained vs. stops that lost positions.
+- All three methods see the same classified finishers. The lap-1 baseline predicts that the lap-1 order holds. The pace baseline sorts drivers by race pace. The simulator replays each driver's actual pit laps and compounds with modelled tyre wear, pit loss, random Safety Cars and a track-position rule: a car only passes if it is at least the overtaking threshold faster on that lap.
+- The simulator is given hindsight on who finished, the strategies that were run and each driver's race pace. It is not given the result or the real Safety Car laps.
+- The overtaking threshold for this race was picked from 0, 0.1, 0.2, 0.5, 1, 1.5, 2.5 s on the other races at this circuit (all other races if there are none), never on this race.
 
-**Honest framing:** the simulator is fed the *actual* pit-lap schedule, so it's not predicting strategy choice -- it's predicting outcome under the chosen strategy. A useful number to a strategist is the MAE between predicted and actual finishing position. The classifier's calibrated probabilities should rank gain-events higher than loss-events on average.
-
-_Generated by `scripts/race_retrospective.py`. Reproducible against the current MLflow run._
+_Generated by `scripts/race_retrospective.py` from the current warehouse and models._

@@ -66,7 +66,7 @@ def _kpi_data() -> dict:
     fastest_circuit_loss = query(
         """
         select circuit_name, round(median(pit_loss_s), 2) as med
-        from fact_pit_stop group by 1 order by med asc limit 1
+        from fact_pit_stop where pit_type = 'GREEN' group by 1 order by med asc limit 1
         """
     )
     return {
@@ -143,6 +143,7 @@ pit_cost = query(
            round(max(pit_loss_s), 2)    as max_s,
            count(*)                     as n_stops
     from fact_pit_stop
+    where pit_type = 'GREEN'  -- pit_loss_s uses a green baseline
     group by 1
     order by median_loss_s desc
     """

@@ -9,20 +9,32 @@ Given the current race state at lap N, estimate the probability that pitting now
 
 ## Model comparison (the table that matters)
 
-All metrics are on a **GroupShuffleSplit**(`(year, round_num)`) holdout with **63 train races and 21 test races, zero race overlap**. 5-fold GroupKFold CV reported below for the calibrated LightGBM.
+<!-- metrics:start (generated from docs/metrics.json; do not edit by hand) -->
+
+Source: `docs/metrics.json`, written by `scripts/train_and_validate.py` on 2026-12-18. Data: 68 races across seasons 2021, 2023, 2024: 74,072 lap rows, 3,048 stints, 1,937 pit stops of all types, 29 circuits.
+
+### Undercut classifier — model comparison
+
+Group-aware split: `GroupShuffleSplit` on `(year, round_num)`, **49 train races, 17 test races, no race overlap.** Trained on **green-flag stops only** (1,394 stops, **base rate 9.6%** successful undercuts). SC/VSC stops are excluded because their dynamics are categorically different.
 
 | Model | AUC | Brier | Log loss |
 |---|---|---|---|
-| Constant (predict base rate 0.106) | 0.500 | 0.0937 | 0.335 |
-| Threshold rule (`tyre_age >= 15`) | 0.407 | 0.234 | 0.669 |
-| Logistic regression (class-weighted) | **0.821** | 0.249 | 0.693 |
-| **LightGBM (isotonic calibrated)** | 0.687 | **0.0882** | **0.313** |
-| 5-fold GroupKFold AUC | 0.690 ± 0.043 | — | — |
+| constant (base rate) | 0.500 | 0.0758 | 0.286 |
+| threshold rule (tyre_age >= 5) | 0.457 | 0.2964 | 0.792 |
+| logistic regression (balanced) | **0.805** | 0.2256 | 0.644 |
+| LightGBM (isotonic calibrated) | 0.763 | **0.0711** | 0.261 |
+| 5-fold `GroupKFold` AUC (LightGBM), mean ± std | 0.725 ± 0.060 | — | — |
+
+- Best ranker (highest test AUC): **logistic regression (balanced)**.
+- Best-calibrated probabilities (lowest Brier): **LightGBM (isotonic calibrated)**.
+- **threshold rule (tyre_age >= 5)** has AUC 0.457. An AUC under 0.5 means the model ranks stops worse than chance on this test split.
+
+<!-- metrics:end -->
 
 **Read this:**
-- The LightGBM beats the constant baseline by 0.5 Brier points — meaningful but small. This is honest small-effect ML.
-- The logistic regression is a better ranker (AUC 0.82) but a worse probabilistic model (Brier 0.25 vs. constant 0.094 — calibration is destroyed by `class_weight="balanced"`).
-- The threshold rule is anti-predictive (AUC 0.41). Older tyres correlate with later race phases when undercuts are mechanically harder.
+- The calibrated LightGBM beats the constant baseline on Brier score by a small margin. This is honest small-effect ML.
+- The class-weighted logistic regression ranks better (higher AUC) but its probabilities are inflated, so its Brier score is far worse than the constant model's.
+- The threshold rule scores below 0.5 AUC. Older tyres mostly occur late in a race, when undercuts are mechanically harder (working explanation, not tested).
 
 ## Model details
 
@@ -68,38 +80,38 @@ Permutation importance measures how much Brier score degrades when each feature 
 
 ### Per-prediction explanations
 
-`scripts/explain_undercut.py` writes contributions for representative test stops to `data/processed/local_explanations.csv`. Example output for a high-probability prediction:
+`scripts/explain_undercut.py` writes contributions for representative test stops to `data/processed/local_explanations.csv`. Example output for the highest-probability example on the 2026-12-18 run (contributions in log-odds):
 
 ```
-Race 2024_22, ALO pit lap 4: P(gain)=0.588, actual=NO
-    race_progress_pct           +2.620
-    tyre_age                    +1.290
-    track_evolution_s_per_lap   +1.195
-    gap_behind_s                +0.778
-    pit_loss_circuit_s          -0.619
+Race 2023_20, STR pit lap 22: P(gain)=0.543, actual=YES
+    gap_behind_s                +2.303
+    sc_prob_next_5              +1.549
+    gap_ahead_s                 +1.392
+    laps_remaining              +0.856
+    expected_fresh_pace_delta   +0.657
 ```
 
-The classifier flagged this as a likely-gain stop, but it didn't gain in reality — exactly the kind of case where a strategist should overlay their own knowledge of the specific car and tyre allocation.
+The gap features dominate, which matches the undercut study (`docs/writeups/undercut_label_study.md`): the gap to the car ahead explains most of what the label captures.
 
 ## Calibration
 
 ![Calibration curve](figures/calibration.png)
 
-10-bin reliability diagram on the test set:
-- **LightGBM ECE: 0.031** — predicted probabilities track observed frequencies well.
-- **Logistic regression ECE: 0.406** — class-weighted LR is badly miscalibrated, even though its AUC is higher.
+10-bin reliability diagram on the test set (values printed by `make train` on 2026-12-18):
+- **LightGBM ECE: 0.040**: predicted probabilities track observed frequencies well.
+- **Logistic regression ECE: 0.390**: class-weighted LR is badly miscalibrated, even though its AUC is higher.
 
 ## Training data
 
-- **85 races across 2020, 2021, 2023, 2024.** 2022 fails on FastF1's data source for this season; documented as a known gap.
-- 1,861 historical green-flag pit stops total, 10.6% positive base rate.
+- **Seasons 2021, 2023, 2024** (race and stop counts in the generated table above). 2020 and 2022 need an F1 account to download; see `docs/known_limitations.md` §1.
+- GREEN-flag stops only, from `fact_pit_stop`.
 - 75/25 group-aware split by race; 5-fold GroupKFold CV for stability estimate.
 
 ## Known limitations
 
 - **Survivor bias** — train only on stops that actually happened; counterfactual stops (the ones strategists *didn't* take) are missing.
 - **No driver-specific residual.** Hamilton and Pérez tyre management isn't modelled.
-- **2022 missing.** FastF1 returns `DataNotLoadedError` for this season; loader has a known gap.
+- **2020 and 2022 missing.** F1 live timing needs an account for these seasons.
 - **Wet-race weakness.** Stints with wet-to-dry transitions produce unreliable `current_deg_slope` features.
 
 ## Ethical considerations

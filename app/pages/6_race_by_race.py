@@ -82,7 +82,11 @@ def _race_laps(year: int, rnd: int) -> pd.DataFrame:
 def _race_pits(year: int, rnd: int) -> pd.DataFrame:
     df = query(
         """
-        select driver_code, pit_lap, round(pit_loss_s, 2) as pit_loss_s
+        -- Green stops: loss vs the driver's own pace. SC/VSC/other stops:
+        -- loss vs the field on the same laps (a green baseline is wrong there).
+        select driver_code, pit_lap,
+               round(case when pit_type = 'GREEN' then pit_loss_s
+                          else field_pit_loss_s end, 2) as pit_loss_s
         from fact_pit_stop
         where year = ? and round_num = ?
         order by driver_code, pit_lap

@@ -12,6 +12,9 @@ Placeholders (path segments joined by '/'):
     {{num:path:2}}    est with N decimals                ->  1.60
     {{numci:path:2}}  est with N decimals and 95% CI     ->  1.60 (1.01-2.08)
     {{int:path}}      integer
+    {{text:path}}     a string from the JSON, inserted as is (pre-rendered markdown)
+
+Write-ups (--writeup): undercut (default) and monaco_2024.
 """
 
 from __future__ import annotations
@@ -26,7 +29,15 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "docs" / "writeups" / "data" / "undercut_study.json"
 TEMPLATE = ROOT / "docs" / "writeups" / "undercut_label_study.template.md"
 OUTPUT = ROOT / "docs" / "writeups" / "undercut_label_study.md"
-_PLACEHOLDER = re.compile(r"\{\{(pct|pci|num|numci|int):([^}:]+)(?::(\d+))?\}\}")
+WRITEUPS = {
+    "undercut": (DATA, TEMPLATE, OUTPUT),
+    "monaco_2024": (
+        ROOT / "docs" / "writeups" / "data" / "monaco_2024.json",
+        ROOT / "docs" / "writeups" / "2024_monaco_strategy.template.md",
+        ROOT / "docs" / "writeups" / "2024_monaco_strategy.md",
+    ),
+}
+_PLACEHOLDER = re.compile(r"\{\{(pct|pci|num|numci|int|text):([^}:]+)(?::(\d+))?\}\}")
 
 
 def _lookup(data: dict, path: str) -> object:
@@ -50,6 +61,10 @@ def render(template: str, data: dict) -> str:
     def sub(m: re.Match[str]) -> str:
         kind, path, dec = m.group(1), m.group(2), m.group(3)
         node = _lookup(data, path)
+        if kind == "text":
+            if not isinstance(node, str):
+                raise TypeError(f"{path!r} is not a string")
+            return node
         est = _est(node, path)
         d = int(dec) if dec else 2
         has_ci = isinstance(node, dict) and "lo" in node
@@ -72,15 +87,20 @@ def render(template: str, data: dict) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--writeup", choices=sorted(WRITEUPS), default="undercut")
     args = parser.parse_args()
-    data = json.loads(DATA.read_text())
-    text = render(TEMPLATE.read_text(), data)
+    data_path, template_path, output_path = WRITEUPS[args.writeup]
+    data = json.loads(data_path.read_text())
+    text = render(template_path.read_text(), data)
     if args.check:
-        if not OUTPUT.exists() or OUTPUT.read_text() != text:
-            print("undercut_label_study.md is stale; run scripts/render_undercut_writeup.py")
+        if not output_path.exists() or output_path.read_text() != text:
+            print(
+                f"{output_path.name} is stale; run "
+                f"scripts/render_undercut_writeup.py --writeup {args.writeup}"
+            )
             return 1
         return 0
-    OUTPUT.write_text(text)
+    output_path.write_text(text)
     return 0
 
 

@@ -1,7 +1,8 @@
-"""Render docs/metrics.json into the README's generated metrics block.
+"""Render docs/metrics.json and docs/simulator_benchmark.json into the
+generated blocks of the README and the docs listed in GENERATED_DOCS.
 
-uv run python scripts/render_readme_metrics.py          # rewrite README.md if stale
-uv run python scripts/render_readme_metrics.py --check  # exit 1 if README.md is stale
+uv run python scripts/render_readme_metrics.py          # rewrite stale files
+uv run python scripts/render_readme_metrics.py --check  # exit 1 if any file is stale
 """
 
 from __future__ import annotations
@@ -11,11 +12,12 @@ import json
 import sys
 
 from pitwall.metrics_report import (
+    GENERATED_DOCS,
     METRICS_PATH,
-    README_PATH,
+    PROJECT_ROOT,
+    SIMULATOR_PATH,
     MetricsError,
-    render_block,
-    replace_block,
+    render_document,
 )
 
 
@@ -26,20 +28,35 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         metrics = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
-        readme = README_PATH.read_text(encoding="utf-8")
-        updated = replace_block(readme, render_block(metrics))
+        simulator = (
+            json.loads(SIMULATOR_PATH.read_text(encoding="utf-8"))
+            if SIMULATOR_PATH.exists()
+            else None
+        )
+        stale = []
+        for rel_path in GENERATED_DOCS:
+            path = PROJECT_ROOT / rel_path
+            text = path.read_text(encoding="utf-8")
+            updated = render_document(rel_path, text, metrics, simulator)
+            if updated == text:
+                continue
+            stale.append(rel_path)
+            if not args.check:
+                path.write_text(updated, encoding="utf-8")
     except (OSError, json.JSONDecodeError, MetricsError) as exc:
         print(f"[ERROR] {exc}", file=sys.stderr)
         return 1
 
-    if updated == readme:
-        print("[OK] README metrics block is up to date.")
+    if not stale:
+        print("[OK] All generated metrics blocks are up to date.")
         return 0
     if args.check:
-        print("[ERROR] README metrics block is stale; run `make readme-metrics`.", file=sys.stderr)
+        print(
+            f"[ERROR] Stale generated blocks in: {', '.join(stale)}; run `make readme-metrics`.",
+            file=sys.stderr,
+        )
         return 1
-    README_PATH.write_text(updated, encoding="utf-8")
-    print(f"[OK] Updated the metrics block in {README_PATH.name} from {METRICS_PATH.name}.")
+    print(f"[OK] Updated generated blocks in: {', '.join(stale)}.")
     return 0
 
 

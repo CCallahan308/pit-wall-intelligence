@@ -39,18 +39,31 @@ def test_green_dominates(warehouse):
     assert green > other, f"GREEN ({green}) should outnumber all others ({other})"
 
 
-def test_sc_stops_can_be_cheap(warehouse):
-    """The whole point of the SC/VSC distinction: SC stops are often much
-    cheaper than green-flag stops. The minimum SC stop should be < 10s
-    (the textbook 'SC saves your pit stop' finding)."""
-    sc_min = warehouse.execute(
-        "select min(pit_loss_s) as m from fact_pit_stop where pit_type = 'SC'"
+def test_sc_stops_are_cheaper_than_green_on_the_field_measure(warehouse):
+    """The point of the SC/VSC distinction: measured against the field on the
+    same laps, a Safety Car stop costs less than a green-flag stop. The
+    green-baseline pit_loss_s cannot show this (SC laps are slow for everyone)."""
+    df = warehouse.execute(
+        "select pit_type, median(field_pit_loss_s) as med, min(field_pit_loss_s) as lo "
+        "from fact_pit_stop where pit_type in ('GREEN', 'SC') group by 1"
     ).df()
-    if sc_min.empty or sc_min["m"].iloc[0] is None:
+    med = dict(zip(df["pit_type"], df["med"], strict=True))
+    if "SC" not in med:
         pytest.skip("No SC stops in current warehouse")
-    assert sc_min["m"].iloc[0] < 10.0, (
-        f"Expected at least one SC stop under 10s, got min={sc_min['m'].iloc[0]:.2f}s"
+    assert med["SC"] < med["GREEN"], med
+    assert df.loc[df["pit_type"] == "SC", "lo"].iloc[0] < 10.0
+
+
+def test_non_green_stops_have_field_loss_in_bounds(warehouse):
+    bad = (
+        warehouse.execute(
+            "select count(*) as n from fact_pit_stop where pit_type != 'GREEN' "
+            "and (field_pit_loss_s is null or field_pit_loss_s not between -10 and 60)"
+        )
+        .df()["n"]
+        .iloc[0]
     )
+    assert bad == 0
 
 
 def test_green_stops_in_realistic_range(warehouse):
