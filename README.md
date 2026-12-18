@@ -21,23 +21,23 @@ It is positioned as a **strategy quantification** tool — not a race-winner pre
 
 <!-- metrics:start (generated from docs/metrics.json; do not edit by hand) -->
 
-Source: [`docs/metrics.json`](docs/metrics.json), written by `scripts/train_and_validate.py` on 2026-12-14. Data: 68 races across seasons 2021, 2023, 2024: 74,072 lap rows, 3,048 stints, 1,746 pit stops of all types, 29 circuits.
+Source: `docs/metrics.json`, written by `scripts/train_and_validate.py` on 2026-12-17. Data: 67 races across seasons 2021, 2023, 2024: 73,645 lap rows, 3,042 stints, 1,929 pit stops of all types, 29 circuits.
 
 ### Undercut classifier — model comparison
 
-Group-aware split: `GroupShuffleSplit` on `(year, round_num)`, **49 train races, 17 test races, no race overlap.** Trained on **green-flag stops only** (1,394 stops, **base rate 9.6%** successful undercuts). SC/VSC stops are excluded because their dynamics are categorically different.
+Group-aware split: `GroupShuffleSplit` on `(year, round_num)`, **49 train races, 17 test races, no race overlap.** Trained on **green-flag stops only** (1,395 stops, **base rate 9.5%** successful undercuts). SC/VSC stops are excluded because their dynamics are categorically different.
 
 | Model | AUC | Brier | Log loss |
 |---|---|---|---|
-| constant (base rate) | 0.500 | 0.0758 | 0.286 |
-| threshold rule (tyre_age >= 5) | 0.457 | 0.2964 | 0.792 |
-| logistic regression (balanced) | **0.804** | 0.2262 | 0.646 |
-| LightGBM (isotonic calibrated) | 0.757 | **0.0711** | 0.253 |
-| 5-fold `GroupKFold` AUC (LightGBM), mean ± std | 0.717 ± 0.058 | — | — |
+| constant (base rate) | 0.500 | 0.0738 | 0.281 |
+| threshold rule (tyre_age >= 5) | 0.473 | 0.2947 | 0.786 |
+| logistic regression (balanced) | **0.788** | 0.2296 | 0.654 |
+| LightGBM (isotonic calibrated) | 0.702 | **0.0727** | 0.271 |
+| 5-fold `GroupKFold` AUC (LightGBM), mean ± std | 0.666 ± 0.109 | — | — |
 
 - Best ranker (highest test AUC): **logistic regression (balanced)**.
 - Best-calibrated probabilities (lowest Brier): **LightGBM (isotonic calibrated)**.
-- **threshold rule (tyre_age >= 5)** has AUC 0.457. An AUC under 0.5 means the model ranks stops worse than chance on this test split.
+- **threshold rule (tyre_age >= 5)** has AUC 0.473. An AUC under 0.5 means the model ranks stops worse than chance on this test split.
 
 <!-- metrics:end -->
 
@@ -53,43 +53,59 @@ Calibration plot and feature-importance plot are committed at `docs/model_cards/
 
 ### Tyre degradation — leave-one-circuit-out
 
-102 fitted per-(compound, circuit) isotonic curves + 6 compound-level fallback curves.
+<!-- metrics:degradation:start (generated from docs/metrics.json; do not edit by hand) -->
+
+87 fitted per-(compound, circuit) isotonic curves + 5 compound-level fallback curves.
 
 | Metric | Value | Notes |
 |---|---|---|
-| Within-circuit MAE | **1.38 s** | Random 20% stint holdout (15,372 test laps) |
-| LOCO MAE (median across 33 circuits) | **9.42 s** | IQR [5.70, 12.88]. Hardest: Sakhir 33s, Belgian 22s, Styrian 22s |
-| Production model | 102 per-circuit curves + 6 fallbacks | Trained on full dataset |
+| Within-circuit MAE | **1.13 s** | Random 20% stint holdout (12,370 test laps) |
+| LOCO MAE (median across 29 circuits) | **10.17 s** | IQR [7.40, 13.18] |
+| LOCO MAE, hardest circuits | Belgian Grand Prix 22.6 s, Styrian Grand Prix 21.2 s, Austrian Grand Prix 21.0 s | |
+| LOCO MAE, easiest circuits | Abu Dhabi Grand Prix 0.8 s, Qatar Grand Prix 3.5 s, Turkish Grand Prix 3.9 s | |
+
+<!-- metrics:degradation:end -->
 
 The LOCO median is the honest cross-circuit number. An earlier draft of this project quoted "5.7s cross-circuit MAE" — that was the single-circuit holdout (Italian GP) which happens to be one of the easier circuits to predict. **The actual generalization gap is larger.** A senior reviewer should know this.
 
-### Pit-cost calculator — 33 circuits, with SC/VSC separation
+### Pit-cost calculator — green-flag stops, by circuit
 
-Median pit loss with bootstrap 95% CIs. Top + bottom 3:
+<!-- metrics:pit-cost:start (generated from docs/metrics.json; do not edit by hand) -->
+
+Median green-flag pit loss (`pit_loss_s`, stops where `pit_type == 'GREEN'`) across 29 circuits with at least 5 such stops, with a bootstrap 95% CI of the median.
 
 | Circuit | Median | 95% CI | n stops |
 |---|---|---|---|
 | **Fastest pit lanes** | | | |
-| 70th Anniversary GP (Silverstone) | 20.06 s | [20.20, 21.31] | 40 |
-| Belgian GP (Spa) | 20.46 s | [20.45, 21.69] | 74 |
-| Miami GP | 20.94 s | [21.10, 23.44] | 33 |
+| Australian Grand Prix | 16.18 s | [15.50, 17.12] | 33 |
+| Canadian Grand Prix | 18.59 s | [18.22, 25.47] | 11 |
+| Belgian Grand Prix | 20.45 s | [20.04, 20.94] | 63 |
 | **Slowest pit lanes** | | | |
-| Emilia Romagna GP (Imola) | 29.96 s | [30.74, 32.84] | 63 |
-| Singapore GP | 31.42 s | [31.00, 32.73] | 25 |
+| Qatar Grand Prix | 28.44 s | [27.87, 29.11] | 60 |
+| Emilia Romagna Grand Prix | 30.61 s | [29.80, 32.45] | 38 |
+| Singapore Grand Prix | 31.47 s | [30.64, 32.73] | 24 |
+
+<!-- metrics:pit-cost:end -->
 
 ### Pit-cost by regime (the regulatory-literacy distinction)
 
-`fact_pit_stop` now carries a **`pit_type`** column derived from track-status codes in the in-lap + out-lap + 2-lap surrounding window. SC and VSC pits have fundamentally different economics from green-flag pits — exactly the distinction every real strategy engineer makes on the pit wall.
+`fact_pit_stop` carries a **`pit_type`** column derived from track-status codes in the in-lap + out-lap + 2-lap surrounding window, and two loss measures. `pit_loss_s` compares the stop with the driver's own green-flag pace; it is the right number for GREEN stops. `field_pit_loss_s` compares it with the rest of the field on the same two laps, so it also works under a Safety Car. An earlier version judged SC stops on the green measure and dropped 84% of them; see `docs/methodology.md` §8.
+
+<!-- metrics:pit-regimes:start (generated from docs/metrics.json; do not edit by hand) -->
+
+Measure: `field_pit_loss_s`, the in-lap plus out-lap minus the field's median pace on the same two laps. It is comparable across regimes, unlike the green-baseline `pit_loss_s`, which charges a Safety Car stop for the slow SC laps themselves.
 
 | pit_type | n stops | min | median | p90 | What it means |
 |---|---|---|---|---|---|
-| **GREEN** | 1,724 | 17.0 s | **24.6 s** | 31.1 s | Normal racing — full pit-loss penalty |
-| **SC** (Safety Car) | 104 | **3.6 s** | 33.3 s | 47.5 s | Field bunches at SC pace — early stops are nearly free |
-| **VSC** (Virtual SC) | 83 | 20.1 s | 34.8 s | 46.8 s | Hold-delta-time rule — saves less than SC, often costs more than green |
-| **YELLOW** | 215 | 0.7 s | 26.4 s | 40.8 s | Local yellow — minor pace impact |
-| **RED** | 7 | 39.2 s | 45.0 s | 47.6 s | Red-flag stops; tyre-change rules differ |
+| **GREEN** | 1,437 | -0.2 s | **22.6 s** | 28.7 s | Normal racing: full pit-loss penalty |
+| **SC** | 211 | -9.6 s | **19.3 s** | 38.4 s | Safety Car: the field runs slowly, so the stop costs less track time |
+| **VSC** | 83 | 4.1 s | **20.7 s** | 34.3 s | Virtual Safety Car: delta-time rule, saves less than a full SC |
+| **YELLOW** | 192 | -7.8 s | **23.4 s** | 33.6 s | Local yellow near the stop: little effect on stop cost |
+| **RED** | 2 | 31.9 s | **33.8 s** | 35.2 s | Tyre change around a red flag: not a normal stop |
 
-The 3.6 s SC minimum is the textbook "SC saves your pit stop" finding that a real strategist races to exploit. The **undercut classifier trains on GREEN stops only** because SC/VSC dynamics are too different to mix into the same decision regime.
+<!-- metrics:pit-regimes:end -->
+
+The **undercut classifier trains on GREEN stops only** because SC/VSC dynamics are too different to mix into the same decision regime.
 
 Full ranking lives at `data/processed/circuit_pit_cost.csv` and is rendered in the Streamlit landing page.
 
@@ -243,7 +259,7 @@ uv run python scripts/render_readme_metrics.py  # refreshes the README results t
 ```
 
 Outputs:
-- `docs/metrics.json` — committed; the single source of the README results table. `make train` re-renders the table from it, and `tests/test_metrics_report.py` fails if the two disagree
+- `docs/metrics.json` and `docs/simulator_benchmark.json`: committed; the single sources of the generated result tables in the README, `docs/methodology.md` and the model cards. `make train` / `make retrospective` re-render them, and `tests/test_metrics_report.py` fails if any block and its JSON disagree
 - `data/processed/model_comparison.json` — the full baselines vs. LightGBM table
 - `data/processed/loco_degradation_mae.csv` — per-circuit MAE
 - `data/processed/circuit_pit_cost.csv` — pit cost ranking with CIs
@@ -269,34 +285,43 @@ make dbt-snowflake    # dbt deps, source freshness, dbt build --target snowflake
 
 **Data tests on both targets.** No duplicate lap per driver per race in `fact_lap`, one row per driver per in-lap in `fact_pit_stop`, and green-flag pit loss within 5–45 s. On Snowflake, `dbt source freshness` also checks the `RAW.LAPS` load time (warn after 7 days, error after 30).
 
-**Verification status.** Verified on a Snowflake trial account (AWS us-east-2) on 2026-12-16: full `dbt build` (18 pass, 1 warn) plus the raw load used 0.0803 credits (0.0776 compute, 0.0027 cloud services), from docs/snowflake/credits_used.sql, read more than 3 hours after the build. That is the whole metered hour of the build on `PITWALL_WH`, so it also includes `dbt debug`, `dbt source freshness` and a few row-count checks. Row counts of `fact_lap`, `fact_stint` and `fact_pit_stop` match the DuckDB build exactly.
+**Verification status.** Verified on a Snowflake trial account (AWS us-east-2) on 2026-12-16: full `dbt build` (18 pass, 1 warn) plus the raw load used 0.0803 credits (0.0776 compute, 0.0027 cloud services), from docs/snowflake/credits_used.sql, read more than 3 hours after the build. That is the whole metered hour of the build on `PITWALL_WH`, so it also includes `dbt debug`, `dbt source freshness` and a few row-count checks. Row counts of `fact_lap`, `fact_stint` and `fact_pit_stop` match the DuckDB build exactly. Since then `fact_pit_stop` gained the field-relative `field_pit_loss_s` column and a new non-green filter (2026-12-18); that version has been built and tested on DuckDB and parsed for Snowflake, but not yet rebuilt on Snowflake.
 
 A manual GitHub Actions workflow, `Snowflake dbt build` (`.github/workflows/snowflake.yml`), runs the same build from repository secrets.
 
 ---
 
-## Three-race retrospective
+## Simulator benchmark and three-race retrospective
 
-Concrete business-value check: does the simulator track reality on famous strategy calls? Full writeups under `docs/writeups/retrospective_*.md`. Reproducible via `make retrospective`.
+Does the simulator track reality? It is run on every race in the warehouse with each driver's actual strategy and compared with two baselines. Three famous races get full write-ups under `docs/writeups/retrospective_*.md`. Reproducible via `make retrospective`.
 
-| Race | Drivers modelled | Simulator MAE vs actual finish | Notes |
-|---|---|---|---|
-| 2024 Hungarian GP (McLaren team-orders flip) | 20 | **0.99 positions** | Best case — multi-stop race the simulator handles well |
-| 2024 Italian GP (Leclerc's 1-stop Monza win) | 20 | **1.62 positions** | Middle case — Ferrari's deliberately-slow first stint creates pace prediction noise |
-| 2024 Monaco GP (Leclerc's home win, 1-stop endurance race) | 16 | **2.33 positions** | Worst case — Monaco has no overtaking; simulator's global overtake-difficulty parameter underestimates this |
+<!-- metrics:simulator:start (generated from docs/simulator_benchmark.json; do not edit by hand) -->
 
-**Average MAE across the three: 1.65 positions.** That number is the honest answer to *"how useful would this be on the pit wall?"* — a strategist using the simulator to compare alternate strategies would get the finishing order roughly right but wouldn't bet money on specific positions inside ±2 places.
+Source: `docs/simulator_benchmark.json`, written by `scripts/race_retrospective.py` on 2026-12-18 (1,000 simulations per race).
 
-Monaco's larger error is the model's clearest weakness; documented in `docs/known_limitations.md` §5.
+Two baselines. *Lap-1 order*: every classified finisher finishes where they were after lap 1. *Pace order*: drivers finish in order of their race pace, ignoring strategy and track position. All three are scored on classified finishers only, re-ranked 1..n, as mean absolute error (MAE) in positions. Lower is better. The simulator gets hindsight on who finished, the strategies run and each driver's race pace, but not the result or the real Safety Car laps.
+
+| Race | Drivers | Simulator MAE | Lap-1 order MAE | Pace order MAE | Overtake threshold |
+|---|---|---|---|---|---|
+| 2024 Monaco Grand Prix | 16 | **0.34** | 0.50 | 1.62 | 2.5 s |
+| 2024 Hungarian Grand Prix | 19 | **0.69** | 2.84 | 2.11 | 1.5 s |
+| 2024 Italian Grand Prix | 19 | **0.97** | 1.16 | 1.58 | 0.0 s |
+| **All 67 races (mean)** | | **1.40** | 2.38 | 1.65 | |
+
+Across all 67 races the simulator beats the lap-1 baseline in 61, loses in 6 and ties in 0. It beats the pace-order baseline in 47.
+
+<!-- metrics:simulator:end -->
+
+Earlier versions of the simulator lost to a grid-order baseline on 2 of the 3 retrospectives. The fixes: a track-position rule (a car must be clearly faster to pass), a Safety Car that actually bunches the field, a per-circuit overtaking threshold tuned on other races, scoring classified finishers only, and a green-only pit loss. Re-scoring the old simulator under the new evaluation shows most of the gap came from the evaluation and inputs: the old simulator also beats the lap-1 baseline there, and its average MAE is close to the new one (about 1.37 vs 1.40 positions, old at 25 simulations per race). The new model's gain is on low-overtaking circuits: Monaco 2024 goes from 1.30 to 0.34 positions.
 
 ## Sensitivity analysis
 
-Two constants pin most downstream numbers: the fuel penalty (`0.03 s/kg`) and the SC-filter threshold (`1.6x baseline`). We swept each and measured the impact. Full tables in `data/processed/sensitivity_*.csv`. Reproducible with `uv run python scripts/sensitivity_analysis.py`.
+Two constants pin most downstream numbers: the fuel penalty (`0.03 s/kg`) and the threshold that drops a green-flag stop when its in-lap or out-lap is far slower than the clean baseline. We swept each and measured the impact. The second sweep is a standalone approximation in `scripts/sensitivity_analysis.py` (stops found from stint changes, a ±5-lap baseline), not the dbt model itself. Numbers below are from a run on 2026-12-18. Full tables in `data/processed/sensitivity_*.csv`. Reproducible with `uv run python scripts/sensitivity_analysis.py`.
 
 | Constant | Sweep | Result | Verdict |
 |---|---|---|---|
-| Fuel penalty | 0.025 / 0.030 / 0.035 s/kg | Within-circuit MAE moves from 1.371 → 1.369 → 1.379s | **Model is robust** to this constant; 10ms MAE swing across the realistic range. |
-| SC filter threshold | 1.4 / 1.6 / 1.8x baseline | Kept stops 2,086 → 2,133 / median pit loss 24.82 → 24.95 s | **Filter is tight**; 47 stop swing across the range, 0.13s median impact. |
+| Fuel penalty | 0.025 / 0.030 / 0.035 s/kg | Within-circuit MAE 1.192 → 1.192 → 1.204 s | **Model is robust** to this constant; 12 ms MAE swing across the realistic range. |
+| Slow-lap filter threshold | 1.4 / 1.6 / 1.8x baseline | Kept stops 1,677 → 1,723 → 1,723 / median pit loss 24.38 → 24.56 → 24.56 s | **Filter is tight**; 46-stop swing, 0.18 s median impact. |
 
 This is the answer to the inevitable interview question *"how did you pick those magic numbers?"*: we picked defensible values and measured the downstream effect.
 
@@ -309,7 +334,7 @@ This is a portfolio-shaped ML system, not a production race-strategy product. Ho
 - **No driver-specific residual.** A real model would learn that Hamilton/Pérez are softer on tyres than the global curve suggests. We use a global per-(compound, circuit) curve.
 - **No wet-race features.** The 2023 Dutch GP wet→dry transition is a clear failure mode in `fact_stint` slopes. Documented in the walkthrough notebook.
 - **2020 and 2022 missing; 2023-24 come from OpenF1.** The F1 live-timing archive now answers 401 unless you sign in with an F1 account, and FastF1's public mirror only holds 2021, so FastF1 can no longer load 2020, 2022, 2023 or 2024 without an account. 2023 and 2024 are rebuilt from [OpenF1](https://openf1.org) by `pitwall.ingest.openf1_client` in the same raw schema. OpenF1 has no per-lap track status, so for those seasons `TrackStatus` is rebuilt from race-control messages (safety car, VSC, red and yellow flags), and pit in/out laps come from tyre stints. Details: `docs/known_limitations.md` §1.
-- **Cross-circuit generalization is weak.** Within-circuit MAE 1.4s, LOCO MAE 9.4s. In production you'd always have FP1/FP2/FP3 data for the current circuit; the model isn't designed for zero-shot circuit application.
+- **Cross-circuit generalization is weak.** Within-circuit MAE is about 1 s; leave-one-circuit-out MAE is about 10 s (exact values in the degradation table above). In production you'd always have FP1/FP2/FP3 data for the current circuit; the model isn't designed for zero-shot circuit application.
 - **Class imbalance.** Successful undercuts are rare (see the base rate in the results table). LightGBM is well-calibrated, but the LR baseline trades calibration for ranking. Worth discussing in interviews.
 
 ---

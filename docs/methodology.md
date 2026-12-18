@@ -4,11 +4,12 @@ This document walks through the decisions and assumptions behind Pit Wall Intell
 
 ## 1. The data
 
-| Source | What | Why |
+| Source | Seasons | What |
 |---|---|---|
-| FastF1 | Lap times, sector times, tyre compound, stint, pit in/out, weather, car telemetry | Primary source — covers every session since 2018 in full fidelity |
-| Ergast | Historical race results, official pit-stop durations, qualifying results | Validation set and pre-2018 fallback |
-| Open-Meteo | Track + air temperature, rain probability | Backfills sparse FastF1 weather windows |
+| FastF1 (public mirror, `--mirror-only`) | 2021 | Lap times, tyre compound, stint, pit in/out, track status |
+| OpenF1 (`pitwall.ingest.openf1_client`) | 2023, 2024 | Same 19 raw columns; track status rebuilt from race-control messages, pit laps from stints |
+
+2020 and 2022 are missing: F1 live timing needs an account and FastF1's mirror only holds 2021. See `docs/known_limitations.md` §1.
 
 ## 2. Fuel correction
 
@@ -48,9 +49,20 @@ For low-sample combinations (< 30 observations) we fall back to a compound-only 
 
 Bootstrap 95% confidence intervals are computed by resampling stints with replacement.
 
-**Measured performance (85-race, 4-season sample):**
-- Within-circuit MAE: **1.38 s** (random 20% stint holdout, 15,372 test laps)
-- Cross-circuit MAE: **5.70 s** (entire Italian GP held out — improved from 9.58s on the 6-race sample as 32 reference circuits now anchor the compound-level fallback)
+**Measured performance** (from the latest `make train`; the README explains the leave-one-circuit-out (LOCO) split):
+
+<!-- metrics:degradation:start (generated from docs/metrics.json; do not edit by hand) -->
+
+87 fitted per-(compound, circuit) isotonic curves + 5 compound-level fallback curves.
+
+| Metric | Value | Notes |
+|---|---|---|
+| Within-circuit MAE | **1.13 s** | Random 20% stint holdout (12,370 test laps) |
+| LOCO MAE (median across 29 circuits) | **10.17 s** | IQR [7.40, 13.18] |
+| LOCO MAE, hardest circuits | Belgian Grand Prix 22.6 s, Styrian Grand Prix 21.2 s, Austrian Grand Prix 21.0 s | |
+| LOCO MAE, easiest circuits | Abu Dhabi Grand Prix 0.8 s, Qatar Grand Prix 3.5 s, Turkish Grand Prix 3.9 s | |
+
+<!-- metrics:degradation:end -->
 
 ## 5. Pit stop cost
 
@@ -60,25 +72,28 @@ The canonical strategist's metric: how much time does it cost to convert one gre
 pit_loss = (in_lap + out_lap) - 2 * clean_air_baseline
 ```
 
-Where `clean_air_baseline` is the 10th percentile of fuel-corrected lap times within ±3 laps of the stop, excluding the stop itself.
+Where `clean_air_baseline` is the 10th percentile of the driver's clean fuel-corrected laps within ±5 laps of the stop. This is `fact_pit_stop.pit_loss_s`. It is only meaningful for GREEN stops: under a Safety Car every lap is slow, so a green baseline charges the stop for the SC itself. Non-green stops use `field_pit_loss_s` (§8).
 
-Computed per circuit with bootstrap 95% CI. **Measured values (85-race, 33-circuit sample):**
+Computed per circuit from GREEN stops, with a bootstrap 95% CI of the median:
+
+<!-- metrics:pit-cost:start (generated from docs/metrics.json; do not edit by hand) -->
+
+Median green-flag pit loss (`pit_loss_s`, stops where `pit_type == 'GREEN'`) across 29 circuits with at least 5 such stops, with a bootstrap 95% CI of the median.
 
 | Circuit | Median | 95% CI | n stops |
 |---|---|---|---|
-| Belgian GP (Spa) | 20.46 s | [20.45, 21.69] | 74 |
-| Miami GP | 20.94 s | [21.10, 23.44] | 33 |
-| Australian GP | 21.79 s | [21.63, 24.65] | 33 |
-| US GP | 22.50 s | [22.48, 23.66] | 98 |
-| Austrian GP | 22.67 s | [23.11, 24.68] | 98 |
-| Monaco GP | 23.04 s | [23.46, 26.82] | 37 |
-| Bahrain GP | 25.85 s | [26.25, 27.24] | 154 |
-| Italian GP (Monza) | 26.57 s | [26.93, 28.71] | 67 |
-| British GP | 28.63 s | [27.08, 30.77] | 73 |
-| Emilia Romagna GP (Imola) | 29.96 s | [30.74, 32.84] | 63 |
-| Singapore GP | 31.42 s | [31.00, 32.73] | 25 |
+| **Fastest pit lanes** | | | |
+| Australian Grand Prix | 16.18 s | [15.50, 17.12] | 33 |
+| Canadian Grand Prix | 18.59 s | [18.22, 25.47] | 11 |
+| Belgian Grand Prix | 20.45 s | [20.04, 20.94] | 63 |
+| **Slowest pit lanes** | | | |
+| Qatar Grand Prix | 28.44 s | [27.87, 29.11] | 60 |
+| Emilia Romagna Grand Prix | 30.61 s | [29.80, 32.45] | 38 |
+| Singapore Grand Prix | 31.47 s | [30.64, 32.73] | 24 |
 
-33 circuits ingested in total — Singapore is the slowest pit lane, Spa the fastest. Reproducible via `scripts/train_and_validate.py`.
+<!-- metrics:pit-cost:end -->
+
+Full table: `data/processed/circuit_pit_cost.csv`. Reproducible via `scripts/train_and_validate.py`.
 
 ## 6. Undercut classifier
 
@@ -99,33 +114,27 @@ Computed per circuit with bootstrap 95% CI. **Measured values (85-race, 33-circu
 
 **Target:** historical truth — did the actual pit stop gain net positions within 5 laps?
 
-**Measured metrics (85-race sample, 1,861 stops → 1,395 train / 466 test):**
-- AUC: **0.701**
-- Brier score: **0.093**
-- Base rate: 0.106 (positions gained within 5 laps of pit)
-
-The model is calibrated via isotonic regression on 5-fold CV. The AUC is honest — it dropped from 0.74 on the small 6-race sample because larger data contains the harder, more typical pit decisions that don't fit a simple pattern.
+**Measured metrics:** see the generated model-comparison table in the README (`docs/metrics.json`). The classifier trains on GREEN stops only, with a group-aware split on `(year, round_num)` and isotonic calibration fitted with 5-fold `GroupKFold`.
 
 **Explainability:** SHAP values are computed for every prediction and surfaced in the Streamlit app — gap-ahead and tyre-age delta consistently dominate.
 
 ## 7. Race simulator
 
-Monte Carlo (default: 10,000 sims). Each iteration:
+Monte Carlo, vectorised across simulations (default: 10,000 sims). Each lap of each simulation:
 
-1. Sample number of Safety Cars from `Poisson(λ_circuit)`
-2. Place each SC on a uniform random lap (excl. opening 5 / closing 2)
-3. For each driver, walk through every lap, computing lap time as:
-   ```
-   lap_time = base_pace + deg_curve(compound, circuit, stint_position) + fuel_term
-   ```
-4. Add pit loss when the lap is on the driver's pit schedule
-5. Clamp lap time to SC neutralisation pace on SC laps
-6. Sum cumulative time, rank finishing positions
+1. Lap time = `base_pace + deg_curve(compound, circuit, tyre_age) + fuel_term + noise`, plus pit loss on the in-lap.
+2. **Track position.** Cars are walked in race order. A car that would finish the lap closer than 0.5 s behind the car ahead only passes if it is at least `overtake_difficulty_s` faster on that lap; otherwise it is held up 0.5 s behind.
+3. **Safety Car.** A `Poisson(sc_rate_per_race)` number of 4-lap SC periods start on random laps. Under the SC nobody passes, a stop costs `sc_pit_loss_factor` of a green stop (measured: median SC / median GREEN `field_pit_loss_s`), and at the end the field is bunched to 0.8 s per car.
+4. Finishing order = cumulative time.
+
+**Benchmark** (`scripts/race_retrospective.py`, README "Simulator benchmark"): every race in the warehouse, classified finishers only, against a lap-1-order baseline and a pace-order baseline. The overtaking threshold of each race is tuned leave-one-race-out on the other races at the same circuit.
+
+An earlier version ignored track position, clamped SC laps to `max(lap_time, 35 s)` (which never changed a real lap), counted retired drivers in the score and used a pit loss that mixed in SC stops. Under that evaluation it lost to the grid-order baseline on 2 of the 3 retrospectives.
 
 **Known limits:**
-- No DRS / dirty-air interaction beyond clean-air pace baseline
-- Overtaking is by cumulative time only, not lap-by-lap defending
-- No tyre temperature warm-up modeling (would need telemetry-grade data)
+- No DRS or dirty-air pace loss beyond the pass threshold.
+- Safety Cars are random; the real SC laps are not used.
+- Race pace and finishers come from the race itself (hindsight), so this tests outcome given strategy, not a pre-race forecast.
 
 These are reasonable simplifications for a public model — F1 teams add proprietary aero, tyre-energy, and brake-temp models on top.
 
@@ -133,13 +142,33 @@ These are reasonable simplifications for a public model — F1 teams add proprie
 
 A real strategy engineer never lumps SC and VSC pits with green-flag pits. The economics are different:
 
-| Regime | FastF1 status code | What happens | Pit cost impact |
-|---|---|---|---|
-| **Green** | `1` | Normal racing | Full ~22-25s pit-loss penalty |
-| **Yellow** | `2` | Local yellow flag | Modest pace impact, near-green |
-| **SC** | `4` | Full Safety Car | Field bunches at SC pace; pit can cost as little as 3-5s |
-| **Red** | `5` | Red-flag stoppage | Tyre changes often free (regulation-dependent) |
-| **VSC** | `6` / `7` | Virtual Safety Car | Hold-delta-time rule — saves less than SC, sometimes costs *more* than green because the in-lap is slower |
+| Regime | FastF1 status code | What happens |
+|---|---|---|
+| **Green** | `1` | Normal racing |
+| **Yellow** | `2` | Local yellow flag |
+| **SC** | `4` | Full Safety Car: field bunches at SC pace |
+| **Red** | `5` | Red-flag stoppage: tyre changes are free |
+| **VSC** | `6` / `7` | Virtual Safety Car: hold-delta-time rule |
+
+**Measuring a non-green stop.** `field_pit_loss_s = (in_lap + out_lap) − (field median lap on the in-lap + field median lap on the out-lap)`, where the field is every car that neither entered nor left the pits on that lap. When fewer than 3 such cars remain (mass stops under an SC), the reference pools laps L−1..L+1. Back-to-back stops (out-lap is itself an in-lap; mostly one-lap stint artefacts in OpenF1 data) get no value. Non-green stops are kept when `field_pit_loss_s` is within [−10, 60] s (dbt vars `field_pit_loss_min_s`, `field_pit_loss_max_s`).
+
+Why: the earlier model kept a non-green stop only if its green-baseline loss was within [−10, 50] s. SC laps run 30–40 s slower than green laps, so that filter dropped 368 of 440 SC-window stops (84%) on the December 2026 warehouse. The field-relative measure keeps 211 (48%); of the 229 still dropped, 79 are back-to-back artefacts and the rest lack a field reference or fall outside the bounds.
+
+Measured, by regime:
+
+<!-- metrics:pit-regimes:start (generated from docs/metrics.json; do not edit by hand) -->
+
+Measure: `field_pit_loss_s`, the in-lap plus out-lap minus the field's median pace on the same two laps. It is comparable across regimes, unlike the green-baseline `pit_loss_s`, which charges a Safety Car stop for the slow SC laps themselves.
+
+| pit_type | n stops | min | median | p90 | What it means |
+|---|---|---|---|---|---|
+| **GREEN** | 1,437 | -0.2 s | **22.6 s** | 28.7 s | Normal racing: full pit-loss penalty |
+| **SC** | 211 | -9.6 s | **19.3 s** | 38.4 s | Safety Car: the field runs slowly, so the stop costs less track time |
+| **VSC** | 83 | 4.1 s | **20.7 s** | 34.3 s | Virtual Safety Car: delta-time rule, saves less than a full SC |
+| **YELLOW** | 192 | -7.8 s | **23.4 s** | 33.6 s | Local yellow near the stop: little effect on stop cost |
+| **RED** | 2 | 31.9 s | **33.8 s** | 35.2 s | Tyre change around a red flag: not a normal stop |
+
+<!-- metrics:pit-regimes:end -->
 
 `fact_pit_stop.pit_type` is derived by inspecting the track-status codes of the in-lap, out-lap, and ±2 surrounding laps. FastF1 packs multiple status transitions per lap into a single string (e.g. `'12'` = saw both green and yellow on the same lap), so we use substring presence rather than equality.
 

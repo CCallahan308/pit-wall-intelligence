@@ -42,6 +42,7 @@
 | `pit_lap` | int | Lap on which the driver entered the pits |
 | `in_lap_s`, `out_lap_s` | float | Fuel-corrected in-lap and out-lap times |
 | `baseline_s` | float | 10th-percentile clean-air pace within ±5 laps |
-| `pit_loss_s` | float | `(in_lap + out_lap) - 2 * baseline` |
+| `pit_loss_s` | float | `(in_lap + out_lap) - 2 * baseline`. Meaningful for GREEN stops only |
+| `field_pit_loss_s` | float | `(in_lap + out_lap)` minus the field's median pace on the same two laps (cars not pitting on that lap). Null for back-to-back stops. Comparable across pit types |
 | `pit_type` | str | GREEN / SC / VSC / YELLOW / RED — see methodology §8 |
 | `in_lap_status`, `out_lap_status` | str | Raw FastF1 track-status string for the in-lap and out-lap |

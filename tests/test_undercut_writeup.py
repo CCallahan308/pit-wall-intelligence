@@ -40,3 +40,17 @@ def test_render_formats() -> None:
     assert mod.render("{{pci:x}}", data) == "50% (95% CI 25-75%)"
     assert mod.render("{{numci:x:2}}", data) == "0.50 (95% CI 0.25-0.75)"
     assert mod.render("{{int:n}}", data) == "1,234"
+
+
+def test_monaco_writeup_is_current() -> None:
+    mod = _renderer()
+    data_path, template_path, output_path = mod.WRITEUPS["monaco_2024"]
+    data = json.loads(data_path.read_text())
+    assert output_path.read_text() == mod.render(template_path.read_text(), data)
+
+
+def test_render_text_placeholder() -> None:
+    mod = _renderer()
+    assert mod.render("{{text:t}}", {"t": "| a |"}) == "| a |"
+    with pytest.raises(TypeError):
+        mod.render("{{text:n}}", {"n": 1})

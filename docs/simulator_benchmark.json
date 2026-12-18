@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-12-18T00:07:19Z",
+  "generated_by": "scripts/race_retrospective.py",
+  "n_sim": 1000,
+  "overtake_grid_s": [
+    0.0,
+    0.1,
+    0.2,
+    0.5,
+    1.0,
+    1.5,
+    2.5
+  ],
+  "sc_pit_loss_factor": 0.853212800695889,
+  "all_races": {
+    "n_races": 67,
+    "sim_mae_mean": 1.3979306904222804,
+    "baseline_mae_mean": 2.3752260736711555,
+    "n_sim_better": 61,
+    "n_baseline_better": 6,
+    "n_tied": 0,
+    "pace_rank_mae_mean": 1.6530271207723728,
+    "n_sim_better_than_pace_rank": 47
+  },
+  "highlighted": [
+    {
+      "year": 2024,
+      "race": "Monaco Grand Prix",
+      "n_drivers": 16,
+      "sim_mae": 0.33775000000000005,
+      "baseline_mae": 0.5,
+      "pace_rank_mae": 1.625,
+      "overtake_difficulty_s": 2.5
+    },
+    {
+      "year": 2024,
+      "race": "Hungarian Grand Prix",
+      "n_drivers": 19,
+      "sim_mae": 0.6909473684210529,
+      "baseline_mae": 2.8421052631578947,
+      "pace_rank_mae": 2.1052631578947367,
+      "overtake_difficulty_s": 1.5
+    },
+    {
+      "year": 2024,
+      "race": "Italian Grand Prix",
+      "n_drivers": 19,
+      "sim_mae": 0.9705263157894738,
+      "baseline_mae": 1.1578947368421053,
+      "pace_rank_mae": 1.5789473684210527,
+      "overtake_difficulty_s": 0.0
+    }
+  ]
+}

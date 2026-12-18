@@ -1,7 +1,7 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "provenance": "rerun",
-  "generated_at_utc": "2026-12-14T18:31:58Z",
+  "generated_at_utc": "2026-12-17T23:50:35Z",
   "generated_by": "scripts/train_and_validate.py",
   "dataset": {
     "seasons": [
@@ -9,46 +9,176 @@
       2023,
       2024
     ],
-    "n_races": 68,
-    "n_lap_rows": 74072,
-    "n_stints": 3048,
-    "n_pit_stops": 1746,
+    "n_races": 67,
+    "n_lap_rows": 73645,
+    "n_stints": 3042,
+    "n_pit_stops": 1929,
     "n_circuits": 29
   },
   "undercut": {
     "training_filter": "pit_type == 'GREEN'",
-    "n_examples": 1394,
-    "base_rate": 0.09612625538020086,
-    "n_train": 1029,
-    "n_test": 365,
+    "n_examples": 1395,
+    "base_rate": 0.0953405017921147,
+    "n_train": 1031,
+    "n_test": 364,
     "n_train_races": 49,
     "n_test_races": 17,
-    "cv_auc_mean": 0.7167496835865219,
-    "cv_auc_std": 0.058217167895462996,
+    "cv_auc_mean": 0.6662254743439359,
+    "cv_auc_std": 0.10949615720965841,
     "models": [
       {
         "name": "constant (base rate)",
         "auc": 0.5,
-        "brier": 0.07579264135444658,
-        "log_loss": 0.28617114942061506
+        "brier": 0.0737725188784541,
+        "log_loss": 0.28061475725964874
       },
       {
         "name": "threshold rule (tyre_age >= 5)",
-        "auc": 0.4574626865671642,
-        "brier": 0.29641331469781135,
-        "log_loss": 0.7924101073877095
+        "auc": 0.47297992794647453,
+        "brier": 0.2946606076829692,
+        "log_loss": 0.7862109869445265
       },
       {
         "name": "logistic regression (balanced)",
-        "auc": 0.8039800995024875,
-        "brier": 0.22615856066239043,
-        "log_loss": 0.6459343554286848
+        "auc": 0.7881626351003602,
+        "brier": 0.22956546687453847,
+        "log_loss": 0.6544361029726462
       },
       {
         "name": "LightGBM (isotonic calibrated)",
-        "auc": 0.7569154228855721,
-        "brier": 0.07111134557304266,
-        "log_loss": 0.2527526450078007
+        "auc": 0.7015440041173443,
+        "brier": 0.07274287782466005,
+        "log_loss": 0.2709002957094065
+      }
+    ]
+  },
+  "degradation": {
+    "within_mae_s": 1.1337516119173143,
+    "n_test_laps_within": 12370,
+    "loco_median_mae_s": 10.16816739367115,
+    "loco_iqr_s": [
+      7.399995599247204,
+      13.179096963462822
+    ],
+    "n_loco_circuits": 29,
+    "loco_hardest": [
+      {
+        "circuit": "Belgian Grand Prix",
+        "mae_s": 22.596957588680485
+      },
+      {
+        "circuit": "Styrian Grand Prix",
+        "mae_s": 21.162780904157255
+      },
+      {
+        "circuit": "Austrian Grand Prix",
+        "mae_s": 21.04075436933534
+      }
+    ],
+    "loco_easiest": [
+      {
+        "circuit": "Abu Dhabi Grand Prix",
+        "mae_s": 0.7838046510138839
+      },
+      {
+        "circuit": "Qatar Grand Prix",
+        "mae_s": 3.5132739606314525
+      },
+      {
+        "circuit": "Turkish Grand Prix",
+        "mae_s": 3.901100420296323
+      }
+    ],
+    "n_circuit_curves": 87,
+    "n_compound_fallback_curves": 5
+  },
+  "pit_cost": {
+    "stop_filter": "pit_type == 'GREEN'",
+    "n_circuits": 29,
+    "fastest": [
+      {
+        "circuit": "Australian Grand Prix",
+        "median_s": 16.177568421052655,
+        "ci95_low_s": 15.49513571428571,
+        "ci95_high_s": 17.119421052631566,
+        "n_stops": 33
+      },
+      {
+        "circuit": "Canadian Grand Prix",
+        "median_s": 18.59061764705885,
+        "ci95_low_s": 18.22001739130434,
+        "ci95_high_s": 25.474869565217404,
+        "n_stops": 11
+      },
+      {
+        "circuit": "Belgian Grand Prix",
+        "median_s": 20.452186046511628,
+        "ci95_low_s": 20.043386046511642,
+        "ci95_high_s": 20.93958604651158,
+        "n_stops": 63
+      }
+    ],
+    "slowest": [
+      {
+        "circuit": "Qatar Grand Prix",
+        "median_s": 28.438962987012985,
+        "ci95_low_s": 27.866628571428564,
+        "ci95_high_s": 29.10654642857142,
+        "n_stops": 60
+      },
+      {
+        "circuit": "Emilia Romagna Grand Prix",
+        "median_s": 30.609795928080402,
+        "ci95_low_s": 29.80333770491802,
+        "ci95_high_s": 32.4529524590164,
+        "n_stops": 38
+      },
+      {
+        "circuit": "Singapore Grand Prix",
+        "median_s": 31.471269672131157,
+        "ci95_low_s": 30.644299999999987,
+        "ci95_high_s": 32.73494642857142,
+        "n_stops": 24
+      }
+    ]
+  },
+  "pit_regimes": {
+    "metric": "field_pit_loss_s",
+    "rows": [
+      {
+        "pit_type": "GREEN",
+        "n_stops": 1437,
+        "min_s": -0.2009999999999934,
+        "median_s": 22.618115384615407,
+        "p90_s": 28.727058866133856
+      },
+      {
+        "pit_type": "SC",
+        "n_stops": 211,
+        "min_s": -9.614350877192948,
+        "median_s": 19.298065573770486,
+        "p90_s": 38.41034008643484
+      },
+      {
+        "pit_type": "VSC",
+        "n_stops": 83,
+        "min_s": 4.1497798188653405,
+        "median_s": 20.686000000000007,
+        "p90_s": 34.30036956521736
+      },
+      {
+        "pit_type": "YELLOW",
+        "n_stops": 192,
+        "min_s": -7.770688311688303,
+        "median_s": 23.443025584795322,
+        "p90_s": 33.63666142933091
+      },
+      {
+        "pit_type": "RED",
+        "n_stops": 2,
+        "min_s": 31.915471830985894,
+        "median_s": 33.754471830985906,
+        "p90_s": 35.22567183098592
       }
     ]
   }

@@ -56,23 +56,25 @@ Permutation importance is widely considered the gold-standard model-agnostic fea
 
 ## 4. No driver-specific residual term
 
-The degradation model is a global per-(compound, circuit) curve. It does not account for the fact that some drivers (Hamilton, Pérez) are softer on tyres than the field average. A mixed-effects model with a per-driver random intercept would help — sample size per driver per (compound, circuit) is too small to fit one in the current 85-race dataset.
+The degradation model is a global per-(compound, circuit) curve. It does not account for the fact that some drivers (Hamilton, Pérez) are softer on tyres than the field average. A mixed-effects model with a per-driver random intercept would help — sample size per driver per (compound, circuit) is too small to fit one in the current dataset (67 races with timed laps across 2021, 2023 and 2024; the 2021 Belgian GP ran only behind the Safety Car and has none).
 
 **Status.** Listed as future work in the methodology doc.
 
 ---
 
-## 5. Race simulator has no dirty-air model
+## 5. Race simulator: simple track-position model, hindsight inputs
 
-The Monte Carlo simulator computes cumulative race time correctly but doesn't model the pace loss when a driver is stuck in traffic (≈ 0.5–1.5 s/lap depending on circuit). For a race with little overtaking (Monaco, Hungary), the simulator over-predicts position swings. Documented in the model card and surfaces clearly in the retrospective: simulator MAE is worse for Monaco than for Italy.
+The simulator now has a track-position rule: a car only passes the car ahead if it is at least `overtake_difficulty_s` faster on that lap, otherwise it is held 0.5 s behind. The threshold is tuned per circuit, leave-one-race-out. It does not model a gradual dirty-air pace loss, DRS, or defending lines. Safety Cars are random, not the real ones.
 
-**Status.** Listed as future work.
+The benchmark (README "Simulator benchmark") feeds it hindsight: who finished, each driver's actual strategy and race pace. So it measures "outcome given the strategies", not a pre-race forecast. Before this change it lost to a grid-order baseline on 2 of 3 retrospectives; most of that came from the evaluation (retired drivers scored, SC stops in the pit loss), and re-scored fairly the old and new simulators have a similar average error. The new one is clearly better on low-overtaking circuits such as Monaco.
+
+**Status.** Partly addressed. Dirty air, real SC laps and a no-hindsight forecast mode are future work.
 
 ---
 
 ## 6. Class imbalance on the undercut classifier
 
-10.6% positive base rate. The LightGBM is well-calibrated (ECE 0.031) but its confidence in any single positive prediction never exceeds ~0.6. This is the *correct* behaviour for a calibrated model at this base rate — but it means the UI shows predicted probabilities that look "small" (1-15%) even when the prediction is meaningfully different from the base rate. The Streamlit page should display both probability *and* lift over base rate to be more useful to a fan.
+About a 10% positive base rate (exact value in the README table). The LightGBM is well-calibrated (ECE about 0.04 on the latest run) but its confidence in any single positive prediction never exceeds ~0.6. This is the *correct* behaviour for a calibrated model at this base rate — but it means the UI shows predicted probabilities that look "small" (1-15%) even when the prediction is meaningfully different from the base rate. The Streamlit page should display both probability *and* lift over base rate to be more useful to a fan.
 
 **Status.** UI tweak listed as a next-pass improvement.
 
@@ -80,7 +82,7 @@ The Monte Carlo simulator computes cumulative race time correctly but doesn't mo
 
 ## 7. Wet-race weakness
 
-Wet → dry transitions (e.g. 2023 Dutch GP, 2020 Turkish GP) produce negative degradation slopes that confuse both the degradation model and the undercut classifier. The schema test for `deg_slope_s_per_lap` is set to `[-4, 5]` to admit these, but the underlying model isn't designed for them. A weather-conditional model is future work.
+Wet → dry transitions (e.g. 2023 Dutch GP) produce negative degradation slopes that confuse both the degradation model and the undercut classifier. The schema test for `deg_slope_s_per_lap` is set to `[-4, 5]` to admit these, but the underlying model isn't designed for them. A weather-conditional model is future work.
 
 **Status.** Documented in the model card.
 
@@ -88,6 +90,6 @@ Wet → dry transitions (e.g. 2023 Dutch GP, 2020 Turkish GP) produce negative d
 
 ## 8. Sample size for the undercut classifier
 
-1,861 stops total across 4 seasons. Modest. Adding 2022 (when ingestion works) would bring this to ~2,300. The current CV AUC of 0.69 ± 0.04 is honest but tight; a doubling of the dataset would likely sharpen the AUC band more than any model-architecture change.
+About 1,400 green-flag stops across 3 seasons (exact count in the README table). Modest. Adding 2020 and 2022 would add roughly 40 races. The 5-fold `GroupKFold` AUC has a standard deviation near 0.1 on the latest run, so the band is wide; more data would likely sharpen it more than any model-architecture change.
 
 **Status.** Best addressed by fixing limitation #1.

@@ -12,22 +12,26 @@ Predict the expected pace loss in seconds for a tyre at a given age, compound, a
 
 ## Training data
 
-**85 races across 4 seasons (2020, 2021, 2023, 2024):**
-- ~76,800 clean lap rows across 33 circuits, 3,962 stints total
-- 102 fitted per-(compound, circuit) curves + 6 compound-level fallbacks
+Seasons 2021 (FastF1 mirror), 2023 and 2024 (OpenF1); counts are in the README's generated dataset line (`docs/metrics.json`).
 - Inputs: stint position (tyre age in laps)
 - Target: absolute fuel-corrected lap time
 
 ## Performance (measured, with leave-one-circuit-out)
 
+<!-- metrics:degradation:start (generated from docs/metrics.json; do not edit by hand) -->
+
+87 fitted per-(compound, circuit) isotonic curves + 5 compound-level fallback curves.
+
 | Metric | Value | Notes |
 |---|---|---|
-| Within-circuit MAE | **1.381 s** | random 20% stint holdout (15,372 laps) |
-| LOCO MAE (median across 33 circuits) | **9.42 s** | IQR [5.70, 12.88] |
-| LOCO MAE (worst 3 circuits) | Sakhir 33s, Belgian 22s, Styrian 22s | sparse coverage / unusual base lap times |
-| LOCO MAE (best 3 circuits) | Sao Paulo 3.4s, Bahrain 3.5s, Spanish 3.8s | densely-sampled circuits |
+| Within-circuit MAE | **1.13 s** | Random 20% stint holdout (12,370 test laps) |
+| LOCO MAE (median across 29 circuits) | **10.17 s** | IQR [7.40, 13.18] |
+| LOCO MAE, hardest circuits | Belgian Grand Prix 22.6 s, Styrian Grand Prix 21.2 s, Austrian Grand Prix 21.0 s | |
+| LOCO MAE, easiest circuits | Abu Dhabi Grand Prix 0.8 s, Qatar Grand Prix 3.5 s, Turkish Grand Prix 3.9 s | |
 
-**Read this honestly:** an earlier draft of this card quoted "cross-circuit MAE 5.70s" from a single-circuit holdout (Italian GP). Italian is one of the easier circuits to predict. The leave-one-circuit-out median (9.4s) is the honest cross-circuit generalisation gap. In production, this model is meant to be used **with** FP1/FP2/FP3 data for the current circuit, not zero-shot.
+<!-- metrics:degradation:end -->
+
+**Read this honestly:** an earlier draft of this card quoted "cross-circuit MAE 5.70s" from a single-circuit holdout (Italian GP). The leave-one-circuit-out (LOCO) median above is the honest cross-circuit generalisation gap. In production, this model is meant to be used **with** FP1/FP2/FP3 data for the current circuit, not zero-shot.
 
 Full LOCO table: `data/processed/loco_degradation_mae.csv`.
 
@@ -42,8 +46,3 @@ this is fine — by race day teams always have FP1/FP2/FP3 stint data for the cu
 - Cross-circuit generalisation requires per-circuit calibration data (see above).
 - Wet/intermediate curves are sparse — many circuits have no wet samples.
 
-## Known limitations
-
-- Does not model tyre temperature warm-up — first 2 laps of a stint are systematically underpredicted.
-- No driver-specific tyre management term — Hamilton and Pérez are notably softer on tyres than average; the global curve splits the difference.
-- Wet/intermediate curves are sparse — many circuits have no wet samples.

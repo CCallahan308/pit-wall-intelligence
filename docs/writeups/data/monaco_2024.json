@@ -1,0 +1,117 @@
+{
+  "generated_at_utc": "2026-12-18T00:09:05Z",
+  "generated_by": "scripts/monaco_2024_study.py",
+  "total_laps": 78,
+  "pit_loss": {
+    "all_monaco": {
+      "est": 22.661312987012977,
+      "lo": 21.657173684210562,
+      "hi": 24.409810389610413,
+      "n": 36
+    },
+    "all_circuits_median_s": 24.35378181818183,
+    "years": [
+      2021,
+      2023,
+      2024
+    ]
+  },
+  "tyres": {
+    "first_recorded_lap": 2,
+    "n_drivers_with_laps": 16,
+    "n_on_hard": 9,
+    "n_on_medium": 7,
+    "n_no_further_stop": 10
+  },
+  "hard_wear": {
+    "model_delta_age10_to_70_s": 1.4986509575902147,
+    "measured_median_delta_s": -1.157610389610383,
+    "measured_n_drivers": 7
+  },
+  "fresh_hard_gain_if_stop_lap40_s": 43.74546360319617,
+  "green_stops": [
+    {
+      "driver_code": "BOT",
+      "pit_laps": [
+        14
+      ],
+      "compounds": [
+        "MEDIUM",
+        "HARD"
+      ]
+    },
+    {
+      "driver_code": "HAM",
+      "pit_laps": [
+        50
+      ],
+      "compounds": [
+        "MEDIUM",
+        "HARD"
+      ]
+    },
+    {
+      "driver_code": "SAR",
+      "pit_laps": [
+        56
+      ],
+      "compounds": [
+        "HARD",
+        "MEDIUM"
+      ]
+    },
+    {
+      "driver_code": "STR",
+      "pit_laps": [
+        41,
+        47
+      ],
+      "compounds": [
+        "MEDIUM",
+        "HARD",
+        "SOFT"
+      ]
+    },
+    {
+      "driver_code": "VER",
+      "pit_laps": [
+        51
+      ],
+      "compounds": [
+        "MEDIUM",
+        "HARD"
+      ]
+    },
+    {
+      "driver_code": "ZHO",
+      "pit_laps": [
+        69
+      ],
+      "compounds": [
+        "HARD",
+        "SOFT"
+      ]
+    }
+  ],
+  "green_stops_md": "| Driver | In-lap(s) | Compounds |\n|---|---|---|\n| BOT | 14 | MEDIUM > HARD |\n| HAM | 50 | MEDIUM > HARD |\n| SAR | 56 | HARD > MEDIUM |\n| STR | 41, 47 | MEDIUM > HARD > SOFT |\n| VER | 51 | MEDIUM > HARD |\n| ZHO | 69 | HARD > SOFT |",
+  "n_same_place": 12,
+  "top5_same_place": true,
+  "n_classified": 16,
+  "perez_laps_recorded": 0,
+  "russell": {
+    "n_pits": 0,
+    "compound": "MEDIUM",
+    "sim_median": 5.0,
+    "sim_q25": 5.0,
+    "sim_q75": 5.0,
+    "actual_among_classified": 5,
+    "start_among_classified": 5
+  },
+  "simulator": {
+    "sim_mae": 0.33775000000000005,
+    "baseline_mae": 0.5,
+    "pace_rank_mae": 1.625,
+    "overtake_difficulty_s": 2.5,
+    "pit_loss_used_s": 21.087889999999994
+  }
+}

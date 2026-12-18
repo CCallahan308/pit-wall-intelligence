@@ -351,12 +351,81 @@ def save_feature_importance_plot(clf: UndercutClassifier, out_path: Path) -> dic
 # ============================================================
 
 
+def degradation_record(deg: dict) -> dict:
+    """metrics.json 'degradation' section from fit_degradation_loco output."""
+    loco = deg["loco_table"].sort_values("mae_s")
+    low, high = deg["loco_iqr"]
+
+    def top(df: pd.DataFrame) -> list[dict]:
+        return [{"circuit": str(r.circuit), "mae_s": float(r.mae_s)} for r in df.itertuples()]
+
+    return {
+        "within_mae_s": float(deg["within_mae_s"]),
+        "n_test_laps_within": int(deg["n_test_within"]),
+        "loco_median_mae_s": float(deg["loco_median_mae_s"]),
+        "loco_iqr_s": [float(low), float(high)],
+        "n_loco_circuits": len(loco),
+        "loco_hardest": top(loco.tail(3).iloc[::-1]),
+        "loco_easiest": top(loco.head(3)),
+        "n_circuit_curves": int(deg["prod_n_curves"]),
+        "n_compound_fallback_curves": int(deg["prod_n_global"]),
+    }
+
+
+def pit_cost_record(cost: pd.DataFrame) -> dict:
+    """metrics.json 'pit_cost' section: 3 fastest and 3 slowest circuits."""
+
+    def rows(df: pd.DataFrame) -> list[dict]:
+        return [
+            {
+                "circuit": str(r.CircuitName),
+                "median_s": float(r.MedianPitLossS),
+                "ci95_low_s": float(r.CI95LowS),
+                "ci95_high_s": float(r.CI95HighS),
+                "n_stops": int(r.NStops),
+            }
+            for r in df.itertuples()
+        ]
+
+    return {
+        "stop_filter": GREEN_FILTER,
+        "n_circuits": len(cost),
+        "fastest": rows(cost.head(3)),
+        "slowest": rows(cost.tail(3)),
+    }
+
+
+REGIME_ORDER = ("GREEN", "SC", "VSC", "YELLOW", "RED")
+
+
+def pit_regimes_record(pits: pd.DataFrame) -> dict:
+    """metrics.json 'pit_regimes' section on the field-relative pit loss."""
+    rows = []
+    for pit_type in REGIME_ORDER:
+        x = pits.loc[pits["pit_type"] == pit_type, "field_pit_loss_s"].dropna().to_numpy()
+        if len(x) == 0:
+            continue
+        rows.append(
+            {
+                "pit_type": pit_type,
+                "n_stops": len(x),
+                "min_s": float(np.min(x)),
+                "median_s": float(np.median(x)),
+                "p90_s": float(np.percentile(x, 90)),
+            }
+        )
+    return {"metric": "field_pit_loss_s", "rows": rows}
+
+
 def build_metrics_record(
     all_laps: pd.DataFrame,
     stints: pd.DataFrame,
     pits: pd.DataFrame,
     comparison: dict,
     n_examples: int,
+    degradation: dict,
+    pit_cost: dict,
+    pit_regimes: dict,
 ) -> dict:
     """Assemble the README's single source of numbers from this run."""
     races = all_laps[["Year", "Round"]].drop_duplicates()
@@ -379,6 +448,9 @@ def build_metrics_record(
             **{k: v for k, v in comparison.items() if k != "models"},
             "models": comparison["models"],
         },
+        "degradation": degradation,
+        "pit_cost": pit_cost,
+        "pit_regimes": pit_regimes,
     }
     return validate_metrics(record)
 
@@ -437,8 +509,13 @@ def main() -> None:
         mlflow.log_artifact(str(PROCESSED_DIR / "degradation_model.joblib"))
 
     # ---- Pit cost ----
-    print("\n[3/6] Pit-cost summary by circuit (with bootstrap CI)...")
-    cost_df = pits_raw.rename(columns={"circuit_name": "CircuitName", "pit_loss_s": "PitLossS"})
+    # pit_loss_s is measured against the driver's green-flag baseline, so it
+    # is only meaningful for GREEN stops; SC/VSC stops would inflate it.
+    print("\n[3/6] Pit-cost summary by circuit, GREEN stops (with bootstrap CI)...")
+    green_pits = (
+        pits_raw[pits_raw["pit_type"] == "GREEN"] if "pit_type" in pits_raw.columns else pits_raw
+    )
+    cost_df = green_pits.rename(columns={"circuit_name": "CircuitName", "pit_loss_s": "PitLossS"})
     cost = circuit_pit_cost(cost_df, n_bootstrap=1000)
     print(f"  {len(cost)} circuits, range:")
     print(f"    fastest:  {cost.iloc[0]['CircuitName']:30s}  {cost.iloc[0]['MedianPitLossS']:.2f}s")
@@ -565,7 +642,16 @@ def main() -> None:
         ],
     }
     (PROCESSED_DIR / "model_comparison.json").write_text(json.dumps(comparison, indent=2))
-    metrics = build_metrics_record(all_laps, stints, pits_raw, comparison, len(feats))
+    metrics = build_metrics_record(
+        all_laps,
+        stints,
+        pits_raw,
+        comparison,
+        len(feats),
+        degradation=degradation_record(deg),
+        pit_cost=pit_cost_record(cost),
+        pit_regimes=pit_regimes_record(pits_raw),
+    )
     METRICS_PATH.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
     print(f"  Metrics for README: {METRICS_PATH.relative_to(PROJECT_ROOT)}")
 

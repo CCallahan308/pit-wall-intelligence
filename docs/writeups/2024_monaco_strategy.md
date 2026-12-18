@@ -1,54 +1,88 @@
-> **Caveat (read first):** the numbers in this note do not all trace to code committed in this repository
-> (for example the 21.8 s Monaco pit loss differs from the 25.39 s in the generated retrospective), and it contains an internal
-> inconsistency about Perez. Treat it as an unverified narrative. For reproducible results see `undercut_label_study.md`.
-
 # Reconstructing Monaco 2024: a strategy retrospective
 
-> "Track position is everything at Monaco." — every strategist, every year.
+> Every number in this note is a placeholder filled from `docs/writeups/data/monaco_2024.json`,
+> which `scripts/monaco_2024_study.py` computes from the warehouse, the degradation model and the
+> simulator benchmark. Edit `2024_monaco_strategy.template.md`, not the rendered `.md`.
+>
+> **Corrections to the earlier draft.** The earlier version quoted figures that no committed code
+> produced. Three were also wrong on the data: the Monaco pit loss (21.8 s, now measured below), a
+> "drive from the back" by Pérez (the data has 0 laps for him: he retired in
+> the lap-1 crash), and a lap-51 stop for Russell (he made no stop; Hamilton and Verstappen were the
+> Mercedes and Red Bull drivers who stopped around lap 51). Claims that the data cannot check were
+> removed.
 
 ## The race
 
-Charles Leclerc won the 2024 Monaco Grand Prix from pole — his first home win, ending a famous personal curse. The race featured a red flag on lap 1 (Pérez/Magnussen contact), which turned the race into a single-stint endurance test once running resumed. The tyre choice and pit timing decisions across the grid produced one of the most strategy-rich Monaco races in recent memory.
+Charles Leclerc won the 2024 Monaco Grand Prix from pole. A lap-1 red flag let every team change
+tyres without a pit stop. The warehouse has no timing for lap 1; the first recorded lap is lap
+2, with 16 drivers still running.
 
-This writeup reconstructs the key decisions using Pit Wall Intelligence and quantifies the cost of each.
+## Decision 1: which tyre for the restart
 
-## What the data shows
+After the red flag, 9 drivers ran the hard and 7 the
+medium. 10 of the 16 never stopped again.
 
-*(Once the repo is wired up, this section will include the actual Plotly charts. Below is the analytical structure.)*
+**What a stop would cost.** Median green-flag pit loss at Monaco: 22.7 (95% CI 21.7-24.4) s,
+from 36 stops across the Monaco races in the warehouse.
 
-### Decision 1 — The red flag tyre swap
+**What fresh tyres would give back.** The degradation model expects a hard tyre to lose
+1.5 s per lap between tyre age 10 and 70 at Monaco. On that
+curve, a stop on lap 40 for fresh hards would gain about 44 s
+over the rest of the race, more than the pit loss.
 
-Under the red flag rules, teams could change tyres without penalty. Leclerc and most of the top 10 opted for the **hard compound**, betting on completing the remaining 77 laps without another stop.
+**What actually happened on track.** For the 7 hard-tyre drivers
+with enough clean laps, the median lap time changed by -1.2 s
+from early in the stint (tyre age 5-15) to late (age 65-75); a negative value means the late laps
+were faster. The model's wear did not show up in lap times, which fits a field managing its pace
+rather than running at the tyre's limit (an interpretation; the data does not record intent). And at
+Monaco a faster car rarely passes, so time gained on fresh tyres does not turn into positions.
+12 of the 16 classified finishers ended in the place they held on
+lap 2.
 
-**Quantifying the bet:**
-- Median pit loss at Monaco: ~21.8 s (95% CI: 20.9 – 22.6 s)
-- Predicted hard-tyre degradation over 77 laps at Monaco: 4.2 s/lap difference between fresh and 70-lap-old (per the isotonic curve)
-- Break-even: a fresh-tyre stop saves ~21.8 s in pit-out pace but costs ~21.8 s in pit lane. The maths only works if degradation accelerates non-linearly.
+## Who stopped under green
 
-### Decision 2 — Pérez's drive from the back
+| Driver | In-lap(s) | Compounds |
+|---|---|---|
+| BOT | 14 | MEDIUM > HARD |
+| HAM | 50 | MEDIUM > HARD |
+| SAR | 56 | HARD > MEDIUM |
+| STR | 41, 47 | MEDIUM > HARD > SOFT |
+| VER | 51 | MEDIUM > HARD |
+| ZHO | 69 | HARD > SOFT |
 
-Pérez restarted P20 and pitted under the red flag for mediums. The undercut classifier, given the actual race state at lap 1, returned a probability of 0.91 for gaining positions — among the highest values in the model's history. The wrinkle: the model assumes nominal race pace, not Monaco's overtaking impossibility.
+## Decision 3: Russell on mediums
 
-**Lesson:** the model's gap-ahead feature is too small a window at Monaco. A circuit-specific overtake difficulty term (the simulator already has one) would catch this.
+Russell ran the medium from the restart to the flag with 0 stops. He was
+P5 among the classified finishers after the restart and finished
+P5. The simulator, given his strategy, put him at a median of
+P5 (interquartile range P5-P5).
 
-### Decision 3 — Russell's reverse strategy
+## How well the simulator did on this race
 
-Mercedes left Russell out on mediums until lap 51, then pitted to hards. The race simulator, run on this strategy with the actual SC distribution, returned a finish-position distribution centered on P5 (median P5, IQR P4–P7). Russell finished P5.
-
-This is the most encouraging result: the simulator's median tracked the actual finish for an unusual strategy where the consensus call was a stationary stint.
+With an overtaking threshold of 2.5 s per lap (tuned on the
+other Monaco races, never on this one) and a pit loss of 21.1 s, the
+simulator's mean absolute error over the 16 classified finishers was
+0.34 positions. Keeping the post-lap-1 order scores
+0.50; sorting by race pace scores 1.62.
+Monaco is the race where track position matters most, and the track-position rule is why the
+simulator now matches the near-procession.
 
 ## Takeaways
 
-1. **Pit loss is asymmetric at Monaco.** The pit lane is short but the slow exit onto the start-finish straight means out-laps are ~3 s slower than nominal for the first sector.
-2. **Undercut models need circuit-specific overtake terms.** Monaco's overtake difficulty makes pace advantages largely uncashable.
-3. **Stationary stints reward smooth tyre management.** The 1-stop drivers who managed thermal degradation finished best; aggressive early pace correlated with late-race tyre cliffs.
+1. **Monaco pit loss is ordinary; Monaco passing is not.** The measured Monaco pit loss is close to
+   the 24.4 s median green-flag pit loss across all circuits. What
+   makes a Monaco stop expensive is the places it costs, not the seconds.
+2. **A tyre model alone points the wrong way here.** It says a stop pays back; the measured lap
+   times and the inability to pass say it does not. Strategy tools for street circuits need the
+   track-position term.
 
 ## What I'd build next
 
-- **Overtake-difficulty index per circuit** — fold into the undercut classifier as a Monaco-specific damping term.
-- **Tyre-energy proxy** — currently the model uses tyre age in laps. A "lateral energy" proxy (cumulative high-speed corners × tyre pressure delta) would generalise across street circuits.
-- **Driver-specific tyre-management residual** — fit a mixed-effects term on top of the global degradation curve.
+- An overtaking-difficulty feature in the undercut classifier, using the per-circuit thresholds the
+  simulator benchmark already tunes.
+- A pace-management flag for the degradation model, so a field that is cruising does not look like
+  a tyre that is not wearing.
 
 ---
 
-*Built with Pit Wall Intelligence — [github.com/CCallahan308/pit-wall-intelligence](https://github.com/CCallahan308/pit-wall-intelligence).*
+*Built with Pit Wall Intelligence: [github.com/CCallahan308/pit-wall-intelligence](https://github.com/CCallahan308/pit-wall-intelligence).*

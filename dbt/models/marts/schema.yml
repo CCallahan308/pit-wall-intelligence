@@ -44,7 +44,7 @@ models:
               max_value: 80
 
   - name: fact_pit_stop
-    description: "One row per pit stop with the time loss vs. clean-air pace."
+    description: "One row per pit stop with the time loss vs. clean-air pace (pit_loss_s) and vs. the field (field_pit_loss_s)."
     data_tests:
       # Grain check: one stop per driver per in-lap. Duplicates would inflate
       # the undercut training set and the pit-cost medians.
@@ -53,15 +53,10 @@ models:
             combination_of_columns: [year, round_num, driver_code, pit_lap]
     columns:
       - name: pit_loss_s
+        description: "(in-lap + out-lap) - 2 x the driver's clean-air baseline. Use for GREEN stops only."
         tests:
-          - dbt_utils.accepted_range:
-              min_value: -10.0
-              max_value: 50.0
-              # SC stops can have very low or negative pit_loss because the
-              # field bunches under neutralisation. GREEN stops are tightened
-              # to [5, 45] inside the SQL.
           # Sane-duration check for green-flag stops, the only stops the
-          # undercut classifier trains on. Guards the [5, 45] s filter above.
+          # undercut classifier trains on. Guards the [5, 45] s filter in the SQL.
           - dbt_utils.accepted_range:
               name: green_pit_loss_within_5_to_45_s
               arguments:
@@ -69,6 +64,21 @@ models:
                 max_value: 45.0
               config:
                 where: "pit_type = 'GREEN'"
+      - name: field_pit_loss_s
+        description: "(in-lap + out-lap) - the field's median pace on the same two laps. Comparable across stop types."
+        tests:
+          # Every non-green stop is kept on this measure, so it must exist and
+          # sit inside the bounds the SQL applies.
+          - not_null:
+              config:
+                where: "pit_type != 'GREEN'"
+          - dbt_utils.accepted_range:
+              name: non_green_field_pit_loss_within_bounds
+              arguments:
+                min_value: -10.0
+                max_value: 60.0
+              config:
+                where: "pit_type != 'GREEN'"
       - name: pit_type
         tests:
           - not_null
