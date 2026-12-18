@@ -66,7 +66,7 @@ The degradation model is a global per-(compound, circuit) curve. It does not acc
 
 The simulator now has a track-position rule: a car only passes the car ahead if it is at least `overtake_difficulty_s` faster on that lap, otherwise it is held 0.5 s behind. The threshold is tuned per circuit, leave-one-race-out. It does not model a gradual dirty-air pace loss, DRS, or defending lines. Safety Cars are random, not the real ones.
 
-The benchmark (README "Simulator benchmark") feeds it hindsight: who finished, each driver's actual strategy and race pace. So it measures "outcome given the strategies", not a pre-race forecast. Before this change it lost to a grid-order baseline on 2 of 3 retrospectives; most of that came from the evaluation (retired drivers scored, SC stops in the pit loss), and re-scored fairly the old and new simulators have a similar average error. The new one is clearly better on low-overtaking circuits such as Monaco.
+The benchmark (README "Simulator benchmark") feeds it hindsight: who finished, each driver's actual strategy and race pace. So it measures "outcome given the strategies", not a pre-race forecast. Before this change it lost to a grid-order baseline on 2 of 3 retrospectives; most of that came from the evaluation (retired drivers scored, SC stops in the pit loss), and re-scored fairly the old and new simulators have a similar average error. Neither beats the lap-1 order at Monaco, where the order barely changes after lap 1; the new one wins where strategy moves cars, as at Hungary.
 
 **Status.** Partly addressed. Dirty air, real SC laps and a no-hindsight forecast mode are future work.
 
