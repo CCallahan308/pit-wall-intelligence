@@ -96,3 +96,6 @@ COPILOT.md
 .specstory/
 ai_notes/
 .ai-cache/
+
+# CodeGraph local index (rebuilt per machine with `codegraph init`)
+.codegraph/
