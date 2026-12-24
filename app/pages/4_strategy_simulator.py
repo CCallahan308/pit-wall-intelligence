@@ -49,7 +49,9 @@ def _circuit_list() -> list[str]:
 @st.cache_data(show_spinner=False)
 def _circuit_pit_loss(circuit: str) -> float:
     df = query(
-        "select median(pit_loss_s) as m from fact_pit_stop where circuit_name = ?", [circuit]
+        "select median(pit_loss_s) as m from fact_pit_stop "
+        "where circuit_name = ? and pit_type = 'GREEN'",
+        [circuit],
     )
     if df.empty or pd.isna(df["m"].iloc[0]):
         return 22.0

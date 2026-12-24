@@ -32,7 +32,7 @@ def load_pit_costs(year: int) -> pd.DataFrame:
                round(min(pit_loss_s), 2)         as min_loss_s,
                round(max(pit_loss_s), 2)         as max_loss_s
         from fact_pit_stop
-        where year = ?
+        where year = ? and pit_type = 'GREEN'  -- pit_loss_s uses a green baseline
         group by 1
         order by median_loss_s desc
         """,

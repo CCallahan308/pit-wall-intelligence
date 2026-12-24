@@ -1,4 +1,4 @@
-.PHONY: help install ingest build train test cov lint typecheck format dbt-test dbt app api mlflow-ui notebook retrospective sensitivity explain bench reproduce clean readme-metrics snowflake-load dbt-snowflake
+.PHONY: help install ingest build train test cov lint typecheck format dbt-test dbt app api mlflow-ui notebook retrospective monaco sensitivity explain bench reproduce clean readme-metrics snowflake-load dbt-snowflake
 
 # Pass .env to uv when it exists (Snowflake credentials live there, never in git).
 ENV_FILE := $(wildcard $(CURDIR)/.env)
@@ -9,7 +9,9 @@ help:
 	@echo "  install  : install dependencies via uv"
 	@echo "  ingest   : 2021 via FastF1 mirror (no account) + 2023/2024 via OpenF1"
 	@echo "  build    : dbt deps + full dbt pipeline (DuckDB)"
-	@echo "  train    : train + validate models, write docs/metrics.json, refresh README table"
+	@echo "  train    : train + validate models, write docs/metrics.json, refresh generated doc blocks"
+	@echo "  retrospective : simulator benchmark on every race + 3 write-ups (after train)"
+	@echo "  monaco   : Monaco 2024 write-up numbers + render (after retrospective)"
 	@echo "  snowflake-load : export raw laps to parquet and load PITWALL.RAW.LAPS"
 	@echo "  dbt-snowflake  : dbt deps + source freshness + dbt build --target snowflake"
 	@echo "  test     : run pytest (offline; no network, no warehouse needed)"
@@ -59,6 +61,11 @@ mlflow-ui:
 
 retrospective:
 	uv run python scripts/race_retrospective.py
+	uv run python scripts/render_readme_metrics.py
+
+monaco:
+	uv run python scripts/monaco_2024_study.py
+	uv run python scripts/render_undercut_writeup.py --writeup monaco_2024
 
 sensitivity:
 	uv run python scripts/sensitivity_analysis.py
@@ -69,7 +76,7 @@ explain:
 bench:
 	uv run python scripts/bench_api.py
 
-reproduce: ingest build train sensitivity retrospective explain bench notebook
+reproduce: ingest build train sensitivity retrospective monaco explain bench notebook
 	@echo "All artifacts regenerated."
 
 # Offline: the suite never touches the network (warehouse-backed tests skip
